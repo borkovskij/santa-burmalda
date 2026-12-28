@@ -89,6 +89,48 @@ test('A reset with the correct code keeps the names but clears all draws and tim
   assert.deepEqual(read(), {...roster, version: 3});
 });
 
+test('Checking the admin code neither changes the game nor authorizes a later reset', () => {
+  const {store, spin, read} = evening();
+  const previous = spin(0);
+  assert.throws(() => play(store, 'game', 'verify', {code: 'wrong'}), /forbidden/);
+  assert.deepEqual(play(store, 'game', 'verify', {code: '1234'}), {verified: true});
+  assert.throws(() => play(store, 'game', 'reset', {}, 1), /forbidden/);
+  assert.deepEqual(read(), previous);
+});
+
+test('A custom pool survives reloads and supplies exactly the configured prizes', () => {
+  const {store, read, spin} = evening();
+  const previous = spin(0);
+  const legacy = JSON.parse(store.getItem('game'));
+  delete legacy.distribution;
+  store.setItem('game', JSON.stringify(legacy));
+  assert.deepEqual(read(), previous);
+  const distribution = [0, 12, 18, 6];
+  const reset = play(store, 'game', 'reset', {code: '1234', distribution}, 1);
+  assert.deepEqual(reset.history, []);
+  assert.deepEqual(read(), reset);
+  for (let i = 0; i < 36; i++) spin(i + 2, i % 12, Math.floor(i / 12) * interval);
+  const {history} = read();
+  assert.deepEqual(distribution.map((_, i) => history.filter(entry => entry.amount === i).length), distribution);
+  const defaults = play(store, 'game', 'reset', {code: '1234'}, 38);
+  assert.deepEqual(defaults.distribution, [23, 9, 3, 1]);
+  assert.deepEqual(read(), defaults);
+});
+
+test('Invalid prize counts leave the current evening intact', () => {
+  const {store, read, spin} = evening();
+  const previous = spin(0);
+  for (const distribution of [null, [], [36], [35, 0, 0, 0], [36, 1, 0, 0], [37, -1, 0, 0],
+    [35, 0.5, 0.5, 0], [35, true, 0, 0], [35, '1', 0, 0]]) {
+    assert.throws(() => play(store, 'game', 'reset', {code: '1234', distribution}, 1), /invalid_distribution/);
+  }
+  assert.deepEqual(read(), previous);
+  const damaged = JSON.parse(store.getItem('game'));
+  damaged.distribution = [36, 0, 0, 0];
+  store.setItem('game', JSON.stringify(damaged));
+  assert.throws(read, /corrupt/);
+});
+
 test('Failed writes and damaged saves never silently replace the evening', () => {
   const {store, read, spin, start} = evening();
   const write = store.setItem;

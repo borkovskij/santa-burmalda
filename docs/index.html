@@ -154,12 +154,24 @@
     <ol></ol>
   </dialog>
   <dialog id="confirm" aria-labelledby="reset-title">
-    <h2 id="reset-title">Сбросить вечер?</h2>
-    <p>История, выигрыши и таймеры обнулятся. Все получат по три попытки, а 36 результатов перемешаются заново. Имена сохранятся.</p>
+    <h2 id="reset-title" tabindex="-1">Сброс вечера</h2>
+    <p id="reset-warning" hidden>Имена сохранятся. История, выигрыши и таймеры обнулятся. У каждого снова будет три попытки.</p>
     <form>
-      <label>Код администратора<input id="code" type="password" autocomplete="off" required></label>
+      <label id="code-label">Код администратора<input id="code" type="password" autocomplete="off" required></label>
+      <fieldset class="prize-pool" aria-labelledby="pool-title" hidden disabled>
+        <div class="pool-heading">
+          <strong id="pool-title">Число выигрышей</strong>
+          <button type="button" class="link" id="pool-defaults">По умолчанию</button>
+        </div>
+        <div class="prize-counts">
+          <label>1 коин<input type="number" inputmode="numeric" min="0" max="36" required></label>
+          <label>2 коина<input type="number" inputmode="numeric" min="0" max="36" required></label>
+          <label>3 коина<input type="number" inputmode="numeric" min="0" max="36" required></label>
+        </div>
+        <output id="pool-summary"></output>
+      </fieldset>
       <p class="error" role="alert"></p>
-      <div class="actions"><button type="button" class="close secondary">Отмена</button><button class="primary">Сбросить</button></div>
+      <div class="actions"><button type="button" class="close secondary">Отмена</button><button class="primary">Далее</button></div>
     </form>
   </dialog>
   <div id="notice" role="alert" hidden></div>

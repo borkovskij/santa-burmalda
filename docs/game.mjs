@@ -1,6 +1,7 @@
 export const symbols = ['gift', 'bell', 'tree', 'santa', 'snowflake', 'candy', 'star'];
 const defaults = ['Аня', 'Миша', 'Саша', 'Даша', 'Никита', 'Оля', 'Илья', 'Катя', 'Дима', 'Настя', 'Женя', 'Лёша'];
-const distribution = [23, 9, 3, 1];
+export const defaultDistribution = Object.freeze([23, 9, 3, 1]);
+export const totalSpins = defaultDistribution.reduce((sum, count) => sum + count, 0);
 const tiers = ['loss', 'small', 'medium', 'jackpot'];
 const matches = [0, 3, 4, 5];
 const lines = [[0, 0, 0, 0, 0], [1, 1, 1, 1, 1], [2, 2, 2, 2, 2], [0, 1, 2, 1, 0], [2, 1, 0, 1, 2]];
@@ -13,7 +14,13 @@ function randomIndex(size) {
   return byte[0] % size;
 }
 
-function newPool() {
+function validDistribution(counts) {
+  return Array.isArray(counts) && counts.length === tiers.length
+    && tiers.every((_, i) => Number.isInteger(counts[i]) && counts[i] >= 0)
+    && counts.reduce((sum, count) => sum + count, 0) === totalSpins;
+}
+
+function newPool(distribution) {
   const pool = distribution.flatMap((count, amount) => Array(count).fill(amount));
   for (let i = pool.length - 1; i > 0; i--) {
     const j = randomIndex(i + 1);
@@ -82,9 +89,11 @@ function restore(raw) {
   try {
     const game = JSON.parse(raw);
     validateNames(game.participants);
+    if (!('distribution' in game)) game.distribution = defaultDistribution;
     const amounts = [...game.pool, ...game.history.map(entry => entry.amount)];
     const valid = Number.isSafeInteger(game.version) && game.version >= 0 && Array.isArray(game.pool)
-      && amounts.length === 36 && distribution.every((n, i) => amounts.filter(value => value === i).length === n)
+      && validDistribution(game.distribution) && amounts.length === totalSpins
+      && game.distribution.every((n, i) => amounts.filter(value => value === i).length === n)
       && game.history.every(entry => game.participants.includes(entry.participant) && entry.tier === tiers[entry.amount]
         && Number.isInteger(entry.payout) && entry.payout >= 0 && entry.payout <= entry.amount
         && Number.isFinite(new Date(entry.time).getTime()));
@@ -118,8 +127,10 @@ function update(game, action, data, now) {
     game.history.push({participant: player.name, amount, payout, tier: tiers[amount], time: now});
     game.board = makeBoard(amount);
   } else if (action === 'reset') {
-    if (data.code !== '1234') throw new Error('forbidden');
-    game.pool = newPool();
+    const {distribution = defaultDistribution} = data;
+    if (!validDistribution(distribution)) throw new Error('invalid_distribution');
+    game.distribution = distribution;
+    game.pool = newPool(distribution);
     game.history = [];
     delete game.board;
   } else {
@@ -129,8 +140,14 @@ function update(game, action, data, now) {
 }
 
 export function play(storage, key, action, data, version, now = Date.now()) {
+  if (action === 'verify' || action === 'reset') {
+    if (data?.code !== '1234') throw new Error('forbidden');
+    if (action === 'verify') return {verified: true};
+  }
   const raw = storage.getItem(key);
-  const game = raw === null ? {participants: defaults, history: [], pool: newPool(), version: 0} : restore(raw);
+  const game = raw === null ? {
+    participants: defaults, history: [], distribution: defaultDistribution, pool: newPool(defaultDistribution), version: 0,
+  } : restore(raw);
   if (action !== 'state') {
     if (version !== game.version || raw === null) throw new Error('stale');
     update(game, action, data, now);
@@ -138,5 +155,5 @@ export function play(storage, key, action, data, version, now = Date.now()) {
   const {pool, ...state} = game;
   const players = playerStats(game);
   if (raw === null || action !== 'state') storage.setItem(key, JSON.stringify(game));
-  return {...state, players, distribution, remaining: pool.length};
+  return {...state, players, remaining: pool.length};
 }

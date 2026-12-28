@@ -1,4 +1,4 @@
-import {play, symbols} from './game.mjs';
+import {defaultDistribution, play, symbols, totalSpins} from './game.mjs';
 import {celebrate, scatterCoins} from './effects.js';
 
 const $ = selector => document.querySelector(selector);
@@ -39,6 +39,7 @@ const errors = {
   duplicate: 'В списке есть одинаковые имена.',
   invalid_item: 'В каждой строке должно быть от 1 до 64 символов.',
   invalid_list: 'Для игры нужны ровно 12 участников.',
+  invalid_distribution: `Введите целые числа от 0 до ${totalSpins}.`,
   roster_locked: 'После первой прокрутки нельзя менять состав.',
   stale: 'Игра изменилась в другой вкладке. Данные обновлены, проверьте историю.',
   empty: 'Все 36 прокруток использованы.',
@@ -81,7 +82,7 @@ async function request(action = 'state', data = {}) {
   const response = await fetch(`${api}${action}`, {...options, signal: AbortSignal.timeout(10000)});
   const result = await response.json();
   if (!response.ok) throw new Error(result.error);
-  clockOffset = result.serverTime - Date.now();
+  if (result.serverTime !== undefined) clockOffset = result.serverTime - Date.now();
   return result;
 }
 
@@ -537,22 +538,28 @@ $('#clear').onclick = () => {
   items.focus();
 };
 
-async function save(dialog, action, data) {
+async function submitDialog(dialog, action, data) {
   dialog.oncancel = event => event.preventDefault();
-  const controls = dialog.querySelectorAll('button, textarea, input');
+  const controls = dialog.querySelectorAll('button:enabled, textarea:enabled, input:enabled');
   controls.forEach(element => { element.disabled = true; });
   try {
-    state = await request(action, data);
-    resetEffects();
-    selectedPlayer = null;
-    render();
-    dialog.close();
+    return await request(action, data);
   } catch (error) {
     await handleError(error, dialog);
   } finally {
     dialog.oncancel = null;
     controls.forEach(element => { element.disabled = false; });
   }
+}
+
+async function save(dialog, action, data) {
+  const next = await submitDialog(dialog, action, data);
+  if (!next) return;
+  state = next;
+  resetEffects();
+  selectedPlayer = null;
+  render();
+  dialog.close();
 }
 
 $('#editor form').onsubmit = event => {
@@ -603,15 +610,72 @@ $('#history').onclick = () => {
   $('#results').showModal();
 };
 
-$('#restart').onclick = () => {
+const prizeInputs = [...document.querySelectorAll('.prize-counts input')];
+
+function updatePool() {
+  const wins = prizeInputs.map(input => input.valueAsNumber);
+  const losses = totalSpins - wins.reduce((sum, count) => sum + count, 0);
+  const summary = $('#pool-summary');
+  let error = '';
+  if (prizeInputs.some(input => !input.validity.valid)) error = errors.invalid_distribution;
+  else if (losses < 0) error = `Не больше ${totalSpins} выигрышей. Лишних: ${-losses}.`;
+  summary.textContent = error || `Без выигрыша: ${losses} из ${totalSpins}`;
+  summary.classList.toggle('invalid', Boolean(error));
+  $('#confirm .primary').disabled = Boolean(error);
+  return error ? null : [losses, ...wins];
+}
+
+function fillPool(distribution) {
+  prizeInputs.forEach((input, i) => { input.value = distribution[i + 1]; });
+  updatePool();
+}
+
+$('.prize-counts').oninput = updatePool;
+$('#pool-defaults').onclick = () => fillPool(defaultDistribution);
+const resetDialog = $('#confirm');
+const resetSettings = $('.prize-pool');
+const codeInput = $('#code');
+
+function showResetSettings(verified) {
+  $('#reset-title').textContent = verified ? 'Сбросить вечер?' : 'Сброс вечера';
   $('#confirm .error').textContent = '';
-  $('#confirm').showModal();
-  $('#code').focus();
+  $('#confirm .primary').textContent = verified ? 'Сбросить' : 'Далее';
+  $('#confirm .primary').disabled = false;
+  $('#code-label').hidden = verified;
+  codeInput.disabled = verified;
+  $('#reset-warning').hidden = !verified;
+  resetSettings.hidden = !verified;
+  resetSettings.disabled = !verified;
+  if (verified) {
+    fillPool(state.distribution);
+    $('#reset-title').focus();
+  } else {
+    $('#confirm form').reset();
+  }
+}
+
+$('#restart').onclick = () => {
+  showResetSettings(false);
+  resetDialog.showModal();
+  codeInput.focus();
 };
-$('#confirm').onclose = () => { $('#code').value = ''; };
-$('#confirm form').onsubmit = event => {
+resetDialog.onclose = () => {
+  if (!resetDialog.open) codeInput.value = '';
+};
+$('#confirm form').onsubmit = async event => {
   event.preventDefault();
-  save($('#confirm'), 'reset', {code: $('#code').value});
+  const code = codeInput.value;
+  if (resetSettings.hidden) {
+    const result = await submitDialog(resetDialog, 'verify', {code});
+    if (result?.verified) showResetSettings(true);
+    else if (resetDialog.open) {
+      codeInput.focus();
+      codeInput.select();
+    }
+    return;
+  }
+  const distribution = updatePool();
+  if (distribution) save(resetDialog, 'reset', {code, distribution});
 };
 for (const button of document.querySelectorAll('.close')) {
   button.onclick = () => button.closest('dialog').close();
