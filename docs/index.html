@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#21144a">
+  <title>Санта Бурмалда — Новогодний розыгрыш</title>
+  <link rel="icon" href="santa-goose.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="scene.js"></script>
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <canvas id="landscape" aria-hidden="true"></canvas>
+  <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a6 5 0 0 1 6-5h2a6 5 0 0 1 6 5v1M16 5a3.5 3.5 0 0 1 0 6.5m2 3A5 5 0 0 1 22 20"/></symbol>
+    <symbol id="present" viewBox="0 0 24 24"><rect x="2" y="8" width="20" height="5" rx="1"/><path d="M4 13v7q0 1 1 1h14q1 0 1-1v-7M12 8v13M12 8C1 9 5-2 10 4l2 4 2-4c5-6 9 5-2 4"/></symbol>
+    <symbol id="past" viewBox="0 0 24 24"><path d="M3 4v5h5M3 9a9.3 9.3 0 1 1 .5 7M12 7v5l3 2"/></symbol>
+    <symbol id="audio" viewBox="0 0 24 24"><path d="M11 4L6 9H3v6h3l5 5zM15 8.5a5 5 0 0 1 0 7M18 5a10 10 0 0 1 0 14"/></symbol>
+    <symbol id="mute" viewBox="0 0 24 24"><path d="M11 4L6 9H3v6h3l5 5zM16 9l6 6M16 15l6-6"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></symbol>
+    <symbol id="sparkles" viewBox="0 0 72 76"><path d="M43 7Q46 34 65 37Q46 39 43 66Q40 40 21 37Q40 34 43 7M12 0Q13 11 22 13Q13 14 12 26Q11 14 2 13Q11 11 12 0M18 52Q19 61 26 62Q19 63 18 73Q17 63 10 62Q17 61 18 52"/></symbol>
+  </svg>
+  <header>
+    <div class="logo">
+      <img class="logo-mark" src="santa-goose.svg" alt="">
+      <img class="wordmark" src="logo.svg" alt="Санта Бурмалда">
+    </div>
+    <nav aria-label="Розыгрыш">
+      <button id="participants" disabled><svg><use href="#people"/></svg>Участники <b></b></button>
+      <button id="pool" title="Осталось прокруток на всех · Правила" disabled><svg><use href="#present"/></svg>Осталось <b></b></button>
+      <button id="history" disabled><svg><use href="#past"/></svg>История</button>
+      <button id="restart" aria-label="Сброс вечера" title="Сброс вечера" disabled>
+        <svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>
+      </button>
+      <button id="sound" aria-label="Выключить звук"><svg><use href="#audio"/></svg></button>
+    </nav>
+  </header>
+  <main>
+    <h1><svg aria-hidden="true"><use href="#sparkles"/></svg><span>Крути, <em>не мёрзни!</em></span><svg aria-hidden="true"><use href="#sparkles"/></svg></h1>
+    <button class="turn" id="choose" aria-haspopup="dialog" disabled>
+      <img src="santa.svg" alt="">
+      <span class="turn-info"><strong id="current">Кто играет?</strong><span id="details"></span></span>
+      <span id="choice">Выбрать игрока</span>
+    </button>
+    <div class="machine">
+      <div class="mascot cat" aria-hidden="true">
+        <span>Санта,<br>я не шалил!</span>
+        <img src="cat.svg" alt="">
+      </div>
+      <div class="mascot goose" aria-hidden="true">
+        <span>А ёлку<br>кто снёс?</span>
+        <img src="goose.svg" alt="">
+      </div>
+      <button class="lever" aria-label="Потянуть рычаг" disabled><span></span></button>
+      <div class="body" aria-hidden="true"></div>
+      <div class="reels" aria-hidden="true">
+        <div></div><div></div><div></div><div></div><div></div>
+      </div>
+      <button id="spin" disabled>Крутить</button>
+    </div>
+    <div class="hint">
+      <button id="rules" aria-label="Правила и шансы" disabled>
+        <span>3 в ряд <i class="coin"></i><b>1</b></span>
+        <span>4 в ряд <i class="coin"></i><b>2</b></span>
+        <span>Джекпот <i class="coin"></i><b>3</b></span>
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/></svg>
+      </button>
+    </div>
+  </main>
+  <img id="dancer" src="scuba.webp" alt="">
+  <dialog id="guide" aria-labelledby="guide-title">
+    <button class="close" aria-label="Закрыть"><svg><use href="#close"/></svg></button>
+    <h2 id="guide-title">Правила и шансы</h2>
+    <p id="local-info" hidden>Имена и результаты сохраняются только в этом браузере. Играйте на одном устройстве и не очищайте данные сайта до конца вечера.</p>
+    <p>У каждого из 12 игроков три бесплатные прокрутки. Первая доступна сразу, следующие — через 90 минут после предыдущей. Перед каждой прокруткой выберите свою карточку и нажмите «Крутить» или пробел.</p>
+    <p>Три одинаковых символа подряд на одной линии дают 1 коин, четыре — 2, пять — джекпот в 3 коина.</p>
+    <svg class="lines" viewBox="0 0 360 46" aria-label="Три горизонтали, V и перевёрнутая V">
+      <defs><pattern id="grid" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="3" fill="#c6d6ef"/></pattern></defs>
+      <g transform="translate(6 5)">
+        <path fill="url(#grid)" d="M0 0h60v36H0zM72 0h60v36H72zM144 0h60v36h-60zM216 0h60v36h-60zM288 0h60v36h-60z"/>
+        <path d="M6 6h48M78 18h48M150 30h48M222 6l24 24 24-24M294 30l24-24 24 24" fill="none" stroke="#1465ca" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+    </svg>
+    <p>В начале вечера перемешиваем 36 результатов на всех. Каждый выпадает только один раз. Начальные шансы:</p>
+    <dl id="chances"></dl>
+    <p>За вечер можно получить до 5 коинов. Если выпало больше, начислим только остаток до лимита. Всего на всех — до 18 коинов.</p>
+  </dialog>
+  <dialog id="editor" aria-labelledby="editor-title">
+    <button class="close" aria-label="Закрыть"><svg><use href="#close"/></svg></button>
+    <h2 id="editor-title">Участники</h2>
+    <form>
+      <p>Введите 12 разных имён, по одному на строку. После первой прокрутки изменить список можно только со сбросом вечера.</p>
+      <textarea id="items" rows="12" aria-label="Имена участников" spellcheck="false"></textarea>
+      <div class="summary"><span id="count"></span><button type="button" class="link" id="clear">Очистить список</button></div>
+      <p class="error" role="alert"></p>
+      <button class="primary">Сохранить</button>
+    </form>
+  </dialog>
+  <dialog id="picker" aria-labelledby="picker-title">
+    <button class="close" aria-label="Закрыть"><svg><use href="#close"/></svg></button>
+    <h2 id="picker-title">Кто играет?</h2>
+    <div id="cards"></div>
+    <button id="ranking" class="secondary">Рейтинг игроков</button>
+  </dialog>
+  <template id="card">
+    <button class="card">
+      <img alt="">
+      <strong></strong>
+      <span class="stats"><span class="attempts"></span><i class="coin" role="img" aria-label="Коины"></i><span class="balance"></span></span>
+      <span class="status"></span>
+    </button>
+  </template>
+  <dialog id="standings" aria-labelledby="standings-title">
+    <button class="close" aria-label="Закрыть"><svg><use href="#close"/></svg></button>
+    <h2 id="standings-title">Рейтинг игроков</h2>
+    <p id="totals"></p>
+    <table>
+      <thead><tr><th>Место</th><th>Игрок</th><th>Коины</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </dialog>
+  <dialog id="results" aria-labelledby="results-title">
+    <button class="close" aria-label="Закрыть"><svg><use href="#close"/></svg></button>
+    <h2 id="results-title">История розыгрыша</h2>
+    <p id="history-summary"></p>
+    <ol></ol>
+  </dialog>
+  <dialog id="confirm" aria-labelledby="reset-title">
+    <h2 id="reset-title">Сбросить вечер?</h2>
+    <p>История, выигрыши и таймеры обнулятся. Все получат по три попытки, а 36 результатов перемешаются заново. Имена сохранятся.</p>
+    <form>
+      <label>Код администратора<input id="code" type="password" autocomplete="off" required></label>
+      <p class="error" role="alert"></p>
+      <div class="actions"><button type="button" class="close secondary">Отмена</button><button class="primary">Сбросить</button></div>
+    </form>
+  </dialog>
+  <dialog id="winner" aria-labelledby="winner-title">
+    <canvas aria-hidden="true"></canvas>
+    <button class="close" aria-label="Закрыть"><svg><use href="#close"/></svg></button>
+    <img alt="" src="cat.svg">
+    <p class="reaction"></p>
+    <p class="outcome"></p>
+    <h2 id="winner-title"></h2>
+    <p class="award"></p>
+    <div id="payment"></div>
+    <button class="primary close">Продолжить</button>
+  </dialog>
+  <div id="notice" role="alert" hidden></div>
+</body>
+</html>

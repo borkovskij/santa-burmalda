@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 488 59" fill-rule="evenodd">
+  <title>Санта Бурмалда</title>
+  <defs>
+    <path id="a" d="M0 38 11 0H25L36 38H24L22.5 32H13.5L12 38ZM15.5 23H20.5L18 11Z"/>
+  </defs>
+  <g transform="translate(11 1) skewX(-11)">
+    <g fill="#fff">
+      <path d="M32 15H20V13Q20 9 16 9Q12 9 12 13V25Q12 29 16 29Q20 29 20 25V23H32V25Q32 38 16 38Q0 38 0 24V14Q0 0 16 0Q32 0 32 13Z"/>
+      <use href="#a" x="32"/>
+      <path d="M70 0H82V14H91V0H103V38H91V24H82V38H70ZM106 0H138V10H128V38H116V10H106Z"/>
+      <use href="#a" x="134"/>
+      <path d="M0 42H170V53H0Z"/>
+    </g>
+    <g fill="#d3ff33">
+      <path d="M175 0H475V11H175Z"/>
+      <g transform="translate(175 15)">
+        <path d="M0 0H30V9H12V13H19Q32 13 32 25Q32 38 19 38H0ZM12 22V29H16Q20 29 20 25.5Q20 22 16 22Z"/>
+        <path d="M32 0H45L51 15L56 0H69L56 30Q53 38 44 38H36V28H43Q45 28 45 26Z"/>
+        <path d="M71 0H89Q104 0 104 14Q104 28 89 28H83V38H71ZM83 10V18H87Q92 18 92 14Q92 10 87 10Z"/>
+        <path d="M107 38V0H120L127 16L134 0H147V38H136V20L131 31H123L118 20V38Z"/>
+        <use href="#a" x="149"/>
+        <path d="M187 38V28Q192 28 193 21L195 0H221V38H209V10H205L204 23Q203 38 191 38Z"/>
+        <path d="M224 44V28H227Q230 24 231 16L232 0H260V28H263V44H253V38H234V44ZM239 28H248V10H242L241 19Q241 24 239 28Z"/>
+        <use href="#a" x="264"/>
+      </g>
+    </g>
+  </g>
+</svg>

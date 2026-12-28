@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <path id="arm" d="M50 50V12"/>
+    <path id="fork" d="M40 23l10 12 10-12"/>
+    <g id="crystal" fill="none">
+      <use href="#arm" transform="rotate(15 50 50)"/>
+      <use href="#arm" transform="rotate(75 50 50)"/>
+      <use href="#arm" transform="rotate(135 50 50)"/>
+      <use href="#arm" transform="rotate(195 50 50)"/>
+      <use href="#arm" transform="rotate(255 50 50)"/>
+      <use href="#arm" transform="rotate(315 50 50)"/>
+    </g>
+    <g id="forks" fill="none">
+      <use href="#fork" transform="rotate(15 50 50)"/>
+      <use href="#fork" transform="rotate(75 50 50)"/>
+      <use href="#fork" transform="rotate(135 50 50)"/>
+      <use href="#fork" transform="rotate(195 50 50)"/>
+      <use href="#fork" transform="rotate(255 50 50)"/>
+      <use href="#fork" transform="rotate(315 50 50)"/>
+    </g>
+  </defs>
+  <use href="#forks" stroke="#19132d" stroke-width="13"/>
+  <use href="#crystal" stroke="#19132d" stroke-width="17"/>
+  <use href="#forks" stroke="#65deff" stroke-width="5"/>
+  <use href="#crystal" stroke="#65deff" stroke-width="8"/>
+  <path d="M50 36l12 7v14l-12 7-12-7V43z" fill="#65deff"/>
+  <path d="M62 43v14l-12 7-7-4 11-5V44z" fill="#28afea"/>
+  <path d="M50 36l12 7v14l-12 7-12-7V43z" fill="none" stroke="#19132d" stroke-width="4.5"/>
+  <path d="M44 49v-3l6-3m6-29-2 8M25 25l5 5" fill="none" stroke="#e1fbff" stroke-width="3"/>
+</svg>

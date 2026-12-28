@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <path id="cane" d="M19 82l26-50c7-13 18-17 28-12s12 16 6 27"/>
+    <mask id="stripes" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+      <use href="#cane" stroke="#fff" stroke-width="19"/>
+    </mask>
+  </defs>
+  <use href="#cane" stroke="#19132d" stroke-width="28"/>
+  <use href="#cane" stroke="#fff" stroke-width="19"/>
+  <g mask="url(#stripes)">
+    <path d="M3 81l35-5-7 12-32 6zm12-23 36-6-7 13-36 6zm13-23 35-6-8 13-34 6zm23-20 11-9 12 9-12 13zm31 2 12 13-21 9-6-10zm-9 23 22 6-8 14-21-9z" fill="#ff3458"/>
+    <path d="M20 96l33-61c5-9 12-13 18-10 7 4 6 13 2 21l9 15 20-26-6-14-17-1c-11-6-23-4-31 13L16 94z" fill="#19132d" opacity=".15"/>
+    <path d="M32 46l10-17c4-7 9-12 15-14M20 68l5-9" stroke="#fff" stroke-width="3.5" opacity=".65"/>
+  </g>
+</svg>
