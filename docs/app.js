@@ -145,11 +145,11 @@ function showResult(entry) {
   $('#result-title').textContent = labels[entry.tier] + (entry.amount ? '!' : '');
   $('#score img').src = `${avatar(player)}.svg`;
   $('#scorer').textContent = player.name;
-  $('#score-coins').textContent = `${player.balance}/5`;
+  $('#score-coins').textContent = player.balance;
   $('#score-spins').textContent = `${player.remaining}/3`;
   $('#award').textContent = `${entry.payout ? '+' : ''}${coins(entry.payout)}`;
-  $('#limit').hidden = entry.payout === entry.amount;
-  $('#limit').textContent = `Выпало ${entry.amount} · лимит 5`;
+  $('#drawn').hidden = entry.payout === entry.amount;
+  $('#drawn').textContent = `Выпало: ${coins(entry.amount)}`;
 }
 
 function render() {
@@ -198,7 +198,7 @@ function render() {
     $('#current').textContent = 'Нужно 12 игроков';
     $('#choice').textContent = 'Ввести имена';
   } else if (player) {
-    $('#details').textContent = `Попытки: ${player.remaining}/3 · Коины: ${player.balance}/5`;
+    $('#details').textContent = `Попытки: ${player.remaining}/3 · Коины: ${player.balance}`;
   }
   updateTimers();
 }
@@ -482,7 +482,7 @@ function coins(amount) {
 
 function payoutText(entry) {
   return entry.payout === entry.amount ? `+${coins(entry.payout)}`
-    : `Выпало: ${entry.amount} · Начислено: ${entry.payout} (лимит 5 коинов)`;
+    : `Выпало: ${entry.amount} · Начислено: ${entry.payout}`;
 }
 
 $('#pool').onclick = $('#rules').onclick = () => {
@@ -495,7 +495,7 @@ $('#pool').onclick = $('#rules').onclick = () => {
     const value = document.createElement('dd');
     label.textContent = coins(amount) + (amount === 3 ? ' · Джекпот' : '');
     const percent = (100 * count / total).toLocaleString('ru', {maximumFractionDigits: 1});
-    value.textContent = `${count} из ${total} · ${percent}%`;
+    value.textContent = `${percent}%`;
     chances.append(label, value);
   });
   $('#guide').showModal();
@@ -561,8 +561,7 @@ $('#editor form').onsubmit = event => {
 };
 
 function gameSummary() {
-  const total = state.players.reduce((sum, player) => sum + player.balance, 0);
-  return `Прокруток: ${state.history.length} из 36 · Выдано коинов: ${total} из 18`;
+  return `Прокруток: ${state.history.length} из 36`;
 }
 
 function showRanking() {

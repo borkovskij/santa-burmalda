@@ -175,7 +175,7 @@ main[data-tier="jackpot"] #result-title { transform: scale(1.13); text-shadow: 0
   font-weight: 1000;
 }
 .payout b { font: 400 clamp(23px, 1.6vw, 28px)/1.1 var(--display); text-transform: uppercase; }
-#limit { font-size: .9em; }
+#drawn { font-size: .9em; }
 .turn {
   width: min(92vw, max(520px, var(--size)), 736px);
   min-height: clamp(74px, 8svh, 84px);
@@ -696,7 +696,7 @@ li time { color: #6735b6; margin-left: 10px; font-size: 14px; }
   #balance .coin { display: none; }
   .payout { min-height: 44px; padding: 0 .6em; }
   .payout b { font-size: min(4.4vw, 19px); }
-  #limit { font-size: 10px; }
+  #drawn { font-size: 10px; }
   #result-title { max-width: 6.3em; text-wrap: balance; }
   main[data-tier] h1 { min-height: 2.04em; }
   main[data-tier="jackpot"] #result-title { transform: none; }
