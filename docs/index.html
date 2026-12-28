@@ -101,7 +101,7 @@
     <button class="close" aria-label="Закрыть"><svg><use href="#close"/></svg></button>
     <h2 id="guide-title">Правила и шансы</h2>
     <p id="local-info" hidden>Имена и результаты сохраняются только в этом браузере. Играйте на одном устройстве и не очищайте данные сайта до конца вечера.</p>
-    <p>У каждого из 12 игроков три бесплатные прокрутки. Первая доступна сразу, следующие — через 90 минут после предыдущей. Перед каждой прокруткой выберите свою карточку и нажмите «Крутить» или пробел.</p>
+    <p>У каждого игрока три бесплатные прокрутки. Первая доступна сразу, следующие — через 90 минут после предыдущей. Перед каждой прокруткой выберите свою карточку и нажмите «Крутить» или пробел.</p>
     <p>За три одинаковых символа подряд на одной линии выпадает 1 коин, за четыре — 2, за пять — джекпот в 3 коина. Фактическое начисление видно над барабанами и в истории.</p>
     <svg class="lines" viewBox="0 0 360 46" aria-label="Три горизонтали, V и перевёрнутая V">
       <defs><pattern id="grid" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="3" fill="#c6d6ef"/></pattern></defs>
@@ -112,17 +112,6 @@
     </svg>
     <p>Шансы в начале вечера:</p>
     <dl id="chances"></dl>
-  </dialog>
-  <dialog id="editor" aria-labelledby="editor-title">
-    <button class="close" aria-label="Закрыть"><svg><use href="#close"/></svg></button>
-    <h2 id="editor-title">Участники</h2>
-    <form>
-      <p>Введите 12 разных имён, по одному на строку. После первой прокрутки изменить список можно только со сбросом вечера.</p>
-      <textarea id="items" rows="12" aria-label="Имена участников" spellcheck="false"></textarea>
-      <div class="summary"><span id="count"></span><button type="button" class="link" id="clear">Очистить список</button></div>
-      <p class="error" role="alert"></p>
-      <button class="primary">Сохранить</button>
-    </form>
   </dialog>
   <dialog id="picker" aria-labelledby="picker-title">
     <button class="close" aria-label="Закрыть"><svg><use href="#close"/></svg></button>
@@ -153,20 +142,37 @@
     <p id="history-summary"></p>
     <ol></ol>
   </dialog>
-  <dialog id="confirm" aria-labelledby="reset-title">
-    <h2 id="reset-title" tabindex="-1">Сброс вечера</h2>
-    <p id="reset-warning" hidden>Имена сохранятся. История, выигрыши и таймеры обнулятся. У каждого снова будет три попытки.</p>
+  <template id="player-row">
+    <div class="player-row">
+      <div class="portrait">
+        <button type="button" class="photo"><img alt=""></button>
+        <button type="button" class="remove-photo" hidden><svg><use href="#close"/></svg></button>
+      </div>
+      <input type="file" accept="image/jpeg,image/png,image/webp" hidden>
+      <input type="text" autocomplete="off" spellcheck="false">
+      <button type="button" class="remove-player"><svg><use href="#close"/></svg></button>
+    </div>
+  </template>
+  <dialog id="confirm" aria-labelledby="admin-title">
+    <h2 id="admin-title" tabindex="-1">Сброс вечера</h2>
+    <p id="reset-warning" hidden>Имена и фото сохранятся. История, выигрыши и таймеры обнулятся. У каждого снова будет три попытки.</p>
     <form>
       <label id="code-label">Код администратора<input id="code" type="password" autocomplete="off" required></label>
+      <fieldset id="editor" hidden disabled>
+        <p>Вставьте имена в первое поле, по одному на строку. Нажмите на аватар, чтобы добавить фото. После первой прокрутки состав фиксируется.</p>
+        <div class="summary"><span id="count"></span><button type="button" class="link" id="clear">Очистить</button></div>
+        <div id="items"></div>
+        <button type="button" id="add-player">+ Добавить игрока</button>
+      </fieldset>
       <fieldset class="prize-pool" aria-labelledby="pool-title" hidden disabled>
         <div class="pool-heading">
           <strong id="pool-title">Число выигрышей</strong>
           <button type="button" class="link" id="pool-defaults">По умолчанию</button>
         </div>
         <div class="prize-counts">
-          <label>1 коин<input type="number" inputmode="numeric" min="0" max="36" required></label>
-          <label>2 коина<input type="number" inputmode="numeric" min="0" max="36" required></label>
-          <label>3 коина<input type="number" inputmode="numeric" min="0" max="36" required></label>
+          <label>1 коин<input type="number" inputmode="numeric" min="0" required></label>
+          <label>2 коина<input type="number" inputmode="numeric" min="0" required></label>
+          <label>3 коина<input type="number" inputmode="numeric" min="0" required></label>
         </div>
         <output id="pool-summary"></output>
       </fieldset>

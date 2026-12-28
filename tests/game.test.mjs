@@ -74,19 +74,106 @@ test('A jackpot pays only the balance still available below five coins', () => {
 
 test('A reset with the correct code keeps the names but clears all draws and timers', () => {
   const {store, start, read, spin} = evening();
-  const save = items => play(store, 'game', 'participants', {items}, 0);
+  const save = items => play(store, 'game', 'participants', {items, code: '1234'}, 0);
   const names = start.participants.slice(1);
-  assert.throws(() => save(names), /invalid_list/);
+  assert.throws(() => save([]), /invalid_list/);
   assert.throws(() => save(['  ', ...names]), /invalid_item/);
   assert.throws(() => save([names[0].toUpperCase(), ...names]), /duplicate/);
   const roster = save([' Test   Name  ', ...names]);
   assert.equal(roster.participants[0], 'Test Name');
   const drawn = spin(1, 1);
-  assert.throws(() => play(store, 'game', 'participants', {items: start.participants}, 2), /roster_locked/);
+  assert.throws(() => play(store, 'game', 'participants', {items: start.participants, code: '1234'}, 2), /roster_locked/);
   assert.throws(() => play(store, 'game', 'reset', {code: '0000'}, 2), /forbidden/);
   assert.deepEqual(read(), drawn);
   play(store, 'game', 'reset', {code: '1234'}, 2);
   assert.deepEqual(read(), {...roster, version: 3});
+});
+
+test('Resizing the roster keeps three draws per player and scales the original odds without drift', () => {
+  const {store, read} = evening();
+  const cases = [[1, [2, 1, 0, 0]], [6, [11, 4, 2, 1]], [20, [38, 15, 5, 2]],
+    [100, [192, 75, 25, 8]], [12, [23, 9, 3, 1]]];
+  for (const [size, expected] of cases) {
+    const items = Array.from({length: size}, (_, i) => `Player ${i}`);
+    const data = {items, avatars: Array(size).fill(null), code: '1234'};
+    const version = read().version;
+    assert.throws(() => play(store, 'game', 'participants', {...data, avatars: []}, version), /invalid_avatar/);
+    const state = play(store, 'game', 'participants', data, version);
+    assert.deepEqual(state.distribution, expected);
+    assert.equal(state.remaining, 3 * size);
+    assert.equal(state.players.length, size);
+    assert.deepEqual(read(), state);
+  }
+});
+
+test('A custom pool scales with the roster and defaults use the current size', () => {
+  const {store, read, start} = evening();
+  const save = data => play(store, 'game', 'participants', {code: '1234', items: data}, read().version);
+  const reset = data => play(store, 'game', 'reset', {code: '1234', ...data}, read().version);
+  const custom = [12, 12, 6, 6];
+  reset({distribution: custom});
+  const small = save(start.participants.slice(0, 2));
+  assert.deepEqual(small.distribution, [2, 2, 1, 1]);
+  assert.throws(() => reset({distribution: custom}), /invalid_distribution/);
+  assert.deepEqual(read(), small);
+  save(['One']);
+  reset({distribution: read().distribution});
+  assert.deepEqual(save(start.participants).distribution, custom);
+  save(['One']);
+  assert.deepEqual(reset().distribution, [2, 1, 0, 0]);
+  for (let i = 0; i < 3; i++) {
+    play(store, 'game', 'spin', {participant: 'One'}, read().version, i * interval);
+  }
+  assert.equal(read().remaining, 0);
+  assert.equal(read().players[0].remaining, 0);
+  assert.throws(() => save(start.participants), /roster_locked/);
+});
+
+test('Saving player names requires a valid admin code even after verification', () => {
+  const {store, start, read} = evening();
+  const items = ['New Player', ...start.participants.slice(1)];
+  play(store, 'game', 'verify', {code: '1234'});
+  for (const code of [undefined, '', 'wrong', 1234]) {
+    assert.throws(() => play(store, 'game', 'participants', {items, code}, 0), /forbidden/);
+  }
+  assert.deepEqual(read(), start);
+  play(store, 'game', 'participants', {items, code: '1234'}, 0);
+  assert.deepEqual(read().participants, items);
+  assert.ok(!('code' in JSON.parse(store.getItem('game'))));
+});
+
+test('Player photos survive reloads and resets until the admin removes them', () => {
+  const {store, start, read, spin} = evening();
+  const photo = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAgAAAQABAAD//gAPTGF2YzYzLjEuMTAyAP/bAEMACAQEBAQEBQUFBQUFBgYG'
+    + 'BgYGBgYGBgYGBgcHBwgICAcHBwYGBwcICAgICQkJCAgICAkJCgoKDAwLCw4ODhERFP/EAEwAAQEA'
+    + 'AAAAAAAAAAAAAAAAAAAGAQEBAAAAAAAAAAAAAAAAAAAGBxABAAAAAAAAAAAAAAAAAAAAABEBAAAA'
+    + 'AAAAAAAAAAAAAAAAAP/AABEIABAAEAMBIgACEQADEQD/2gAMAwEAAhEDEQA/AIsATX9//9k=';
+  const empty = Array(12).fill(null);
+  const avatars = [photo, ...empty.slice(1)];
+  const data = {items: start.participants, code: '1234', avatars};
+  play(store, 'game', 'participants', data, 0);
+  assert.deepEqual(read().avatars, avatars);
+  spin(1);
+  assert.throws(() => play(store, 'game', 'participants', {...data, avatars: empty}, 2), /roster_locked/);
+  play(store, 'game', 'reset', {code: data.code}, 2);
+  assert.deepEqual(read().avatars, avatars);
+  play(store, 'game', 'participants', {...data, avatars: empty}, 3);
+  assert.deepEqual(read().avatars, empty);
+});
+
+test('Invalid photos cannot replace the roster or load remote images from a save', () => {
+  const {store, start, read} = evening();
+  const invalid = ['https://example.com/avatar.jpg', 'data:image/svg+xml;base64,AAAA',
+    'data:image/jpeg;base64,!!!', 'data:image/jpeg;base64,AAAA', 'data:image/jpeg;base64,' + 'A'.repeat(12000)];
+  for (const avatars of [null, [], ...invalid.map(value => [value, ...Array(11).fill(null)])]) {
+    const data = {items: start.participants, code: '1234', avatars};
+    assert.throws(() => play(store, 'game', 'participants', data, 0), /invalid_avatar/);
+  }
+  assert.deepEqual(read(), start);
+  const saved = JSON.parse(store.getItem('game'));
+  saved.avatars = Array(12).fill(invalid[0]);
+  store.setItem('game', JSON.stringify(saved));
+  assert.throws(read, /corrupt/);
 });
 
 test('Checking the admin code neither changes the game nor authorizes a later reset', () => {

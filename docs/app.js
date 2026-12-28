@@ -1,4 +1,5 @@
-import {defaultDistribution, play, symbols, totalSpins} from './game.mjs';
+import {distributionFor, play, spinsPerPlayer, symbols} from './game.mjs';
+import {avatarUrl, fillRoster, readRoster} from './roster.js';
 import {celebrate, scatterCoins} from './effects.js';
 
 const $ = selector => document.querySelector(selector);
@@ -14,12 +15,17 @@ const goose = $('.goose img');
 const reels = [...document.querySelectorAll('.reels div')];
 const dancer = $('#dancer');
 const edges = ['left', 'right', 'top', 'bottom'];
+const adminDialog = $('#confirm');
+const adminTitle = $('#admin-title');
+const adminSubmit = $('#confirm .primary');
+const codeInput = $('#code');
+const resetSettings = $('.prize-pool');
+let adminAction;
 const editor = $('#editor');
 const items = $('#items');
 const picker = $('#picker');
 const cards = $('#cards');
 const choose = $('#choose');
-const avatars = [...symbols, 'snowman', 'bauble', 'mitten', 'hat', 'stocking'];
 const labels = {small: 'Три в ряд', medium: 'Четыре в ряд', jackpot: 'Джекпот', loss: 'Без выигрыша'};
 const reactions = {
   loss: ['Это из-за\nёлки?', 'Зато есть\nмандарины!'],
@@ -38,11 +44,13 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const errors = {
   duplicate: 'В списке есть одинаковые имена.',
   invalid_item: 'В каждой строке должно быть от 1 до 64 символов.',
-  invalid_list: 'Для игры нужны ровно 12 участников.',
-  invalid_distribution: `Введите целые числа от 0 до ${totalSpins}.`,
+  invalid_avatar: 'Проверьте фотографии участников. Используйте JPG, PNG или WebP до 10 МБ.',
+  invalid_list: 'Добавьте хотя бы одного игрока.',
+  roster_size: 'Список с фото слишком большой. Уберите часть фотографий и попробуйте снова.',
+  invalid_distribution: 'Укажите целое число в пределах количества прокруток.',
   roster_locked: 'После первой прокрутки нельзя менять состав.',
   stale: 'Игра изменилась в другой вкладке. Данные обновлены, проверьте историю.',
-  empty: 'Все 36 прокруток использованы.',
+  empty: 'Все прокрутки использованы.',
   cooldown: 'Ещё не прошло 90 минут с предыдущей прокрутки.',
   unavailable: 'Игрок недоступен или попытки закончились.',
   forbidden: 'Неверный код администратора.',
@@ -80,6 +88,7 @@ async function request(action = 'state', data = {}) {
     body: JSON.stringify({version: state.version, ...data}),
   };
   const response = await fetch(`${api}${action}`, {...options, signal: AbortSignal.timeout(10000)});
+  if (response.status === 413 && action === 'participants') throw new Error('roster_size');
   const result = await response.json();
   if (!response.ok) throw new Error(result.error);
   if (result.serverTime !== undefined) clockOffset = result.serverTime - Date.now();
@@ -101,13 +110,14 @@ function canPlay(player) {
 }
 
 function avatar(player) {
-  return avatars[state.players.indexOf(player)];
+  const index = state.players.indexOf(player);
+  return avatarUrl(index, state.avatars?.[index]);
 }
 
 function updateTimers() {
-  if (!state?.remaining || busy || state.players.length !== 12) return;
+  if (!state?.remaining || busy) return;
   if (!selectedPlayer && score.hidden) {
-    $('#details').textContent = `Могут играть: ${state.players.filter(canPlay).length} из 12`;
+    $('#details').textContent = `Могут играть: ${state.players.filter(canPlay).length} из ${state.players.length}`;
   }
   if (!picker.open) return;
   state.players.forEach((player, index) => {
@@ -120,11 +130,11 @@ function updateTimers() {
 }
 
 function showPlayers() {
-  cards.replaceChildren(...state.players.map(player => {
+  cards.replaceChildren(...state.players.map((player, index) => {
     const card = $('#card').content.firstElementChild.cloneNode(true);
-    card.querySelector('img').src = `${avatar(player)}.svg`;
+    card.querySelector('img').src = avatarUrl(index, state.avatars?.[index]);
     card.querySelector('strong').textContent = player.name;
-    card.querySelector('.attempts').textContent = `Попытки: ${player.remaining}/3`;
+    card.querySelector('.attempts').textContent = `Попытки: ${player.remaining}/${spinsPerPlayer}`;
     card.querySelector('.balance').textContent = player.balance;
     card.setAttribute('aria-pressed', String(player === selectedPlayer));
     card.onclick = () => {
@@ -144,10 +154,10 @@ function showResult(entry) {
   const player = state.players.find(person => person.name === entry.participant);
   main.dataset.tier = entry.tier;
   $('#result-title').textContent = labels[entry.tier] + (entry.amount ? '!' : '');
-  $('#score img').src = `${avatar(player)}.svg`;
+  $('#score img').src = avatar(player);
   $('#scorer').textContent = player.name;
   $('#score-coins').textContent = player.balance;
-  $('#score-spins').textContent = `${player.remaining}/3`;
+  $('#score-spins').textContent = `${player.remaining}/${spinsPerPlayer}`;
   $('#award').textContent = `${entry.payout ? '+' : ''}${coins(entry.payout)}`;
   $('#drawn').hidden = entry.payout === entry.amount;
   $('#drawn').textContent = `Выпало: ${coins(entry.amount)}`;
@@ -181,7 +191,7 @@ function render() {
     spinButton.removeAttribute('aria-haspopup');
     spinButton.textContent = player ? 'Крутить' : 'Ждём игрока';
   }
-  $('#choose img').src = player ? `${avatar(player)}.svg` : 'santa.svg';
+  $('#choose img').src = player ? avatar(player) : 'santa.svg';
   $('#current').textContent = player?.name ?? 'Кто играет?';
   $('#details').textContent = '';
   $('#choice').textContent = player ? 'Сменить' : 'Выбрать игрока';
@@ -195,11 +205,8 @@ function render() {
   updateNews(state.history);
   if (result) {
     showResult(result);
-  } else if (state.players.length !== 12) {
-    $('#current').textContent = 'Нужно 12 игроков';
-    $('#choice').textContent = 'Ввести имена';
   } else if (player) {
-    $('#details').textContent = `Попытки: ${player.remaining}/3 · Коины: ${player.balance}`;
+    $('#details').textContent = `Попытки: ${player.remaining}/${spinsPerPlayer} · Коины: ${player.balance}`;
   }
   updateTimers();
 }
@@ -502,45 +509,21 @@ $('#pool').onclick = $('#rules').onclick = () => {
   $('#guide').showModal();
 };
 
-function lines() {
-  return items.value.split('\n').map(line => line.trim()).filter(Boolean);
-}
-
-function updateCount() {
-  $('#count').textContent = `В списке: ${lines().length} из 12`;
-  $('#editor .error').textContent = '';
-}
-
-function editPlayers() {
-  items.value = state.participants.join('\n');
-  updateCount();
-  editor.showModal();
-  items.focus();
-}
-
 function choosePlayer() {
   if (!state) return refresh();
-  if (state.players.length !== 12) return editPlayers();
   if (!state.remaining) return showRanking();
   showPlayers();
 }
 
 choose.onclick = choosePlayer;
 $('#participants').onclick = () => {
-  if (!state.history.length) return editPlayers();
+  if (!state.history.length) return openAdmin('participants');
   choosePlayer();
-};
-
-items.oninput = updateCount;
-$('#clear').onclick = () => {
-  items.value = '';
-  updateCount();
-  items.focus();
 };
 
 async function submitDialog(dialog, action, data) {
   dialog.oncancel = event => event.preventDefault();
-  const controls = dialog.querySelectorAll('button:enabled, textarea:enabled, input:enabled');
+  const controls = dialog.querySelectorAll('button:enabled, input:enabled');
   controls.forEach(element => { element.disabled = true; });
   try {
     return await request(action, data);
@@ -562,13 +545,8 @@ async function save(dialog, action, data) {
   dialog.close();
 }
 
-$('#editor form').onsubmit = event => {
-  event.preventDefault();
-  save(editor, 'participants', {items: lines()});
-};
-
 function gameSummary() {
-  return `Прокруток: ${state.history.length} из 36`;
+  return `Прокруток: ${state.history.length} из ${state.players.length * spinsPerPlayer}`;
 }
 
 function showRanking() {
@@ -582,7 +560,10 @@ function showRanking() {
     if (player.balance !== ranked[index - 1]?.balance) rank = index + 1;
     const row = body.insertRow();
     row.insertCell().textContent = rank;
-    row.insertCell().append(makeImage(avatar(player)), player.name);
+    const image = new Image();
+    image.src = avatar(player);
+    image.alt = '';
+    row.insertCell().append(image, player.name);
     row.insertCell().textContent = player.balance;
     if (rank === 1 && player.balance > 0) row.classList.add('leader');
   });
@@ -611,71 +592,101 @@ $('#history').onclick = () => {
 };
 
 const prizeInputs = [...document.querySelectorAll('.prize-counts input')];
+let useDefaultPool = false;
 
 function updatePool() {
+  const totalSpins = state.players.length * spinsPerPlayer;
   const wins = prizeInputs.map(input => input.valueAsNumber);
   const losses = totalSpins - wins.reduce((sum, count) => sum + count, 0);
   const summary = $('#pool-summary');
   let error = '';
-  if (prizeInputs.some(input => !input.validity.valid)) error = errors.invalid_distribution;
+  if (prizeInputs.some(input => !input.validity.valid)) error = `Введите целые числа от 0 до ${totalSpins}.`;
   else if (losses < 0) error = `Не больше ${totalSpins} выигрышей. Лишних: ${-losses}.`;
   summary.textContent = error || `Без выигрыша: ${losses} из ${totalSpins}`;
   summary.classList.toggle('invalid', Boolean(error));
-  $('#confirm .primary').disabled = Boolean(error);
+  adminSubmit.disabled = Boolean(error);
   return error ? null : [losses, ...wins];
 }
 
 function fillPool(distribution) {
-  prizeInputs.forEach((input, i) => { input.value = distribution[i + 1]; });
+  useDefaultPool = !distribution;
+  const counts = distribution ?? distributionFor(state.players.length);
+  prizeInputs.forEach((input, i) => {
+    input.max = state.players.length * spinsPerPlayer;
+    input.value = counts[i + 1];
+  });
   updatePool();
 }
 
-$('.prize-counts').oninput = updatePool;
-$('#pool-defaults').onclick = () => fillPool(defaultDistribution);
-const resetDialog = $('#confirm');
-const resetSettings = $('.prize-pool');
-const codeInput = $('#code');
+$('.prize-counts').oninput = () => {
+  useDefaultPool = false;
+  updatePool();
+};
+$('#pool-defaults').onclick = () => fillPool();
 
-function showResetSettings(verified) {
-  $('#reset-title').textContent = verified ? 'Сбросить вечер?' : 'Сброс вечера';
+function openAdmin(action) {
+  adminAction = action;
+  $('#confirm form').reset();
+  adminTitle.textContent = action === 'participants' ? 'Участники' : 'Сброс вечера';
   $('#confirm .error').textContent = '';
-  $('#confirm .primary').textContent = verified ? 'Сбросить' : 'Далее';
-  $('#confirm .primary').disabled = false;
-  $('#code-label').hidden = verified;
-  codeInput.disabled = verified;
-  $('#reset-warning').hidden = !verified;
-  resetSettings.hidden = !verified;
-  resetSettings.disabled = !verified;
-  if (verified) {
-    fillPool(state.distribution);
-    $('#reset-title').focus();
+  adminSubmit.textContent = 'Далее';
+  adminSubmit.disabled = false;
+  $('#code-label').hidden = false;
+  codeInput.disabled = false;
+  $('#reset-warning').hidden = true;
+  for (const section of [editor, resetSettings]) {
+    section.hidden = true;
+    section.disabled = true;
+  }
+  adminDialog.showModal();
+  codeInput.focus();
+}
+
+function showAdminSettings() {
+  $('#confirm .error').textContent = '';
+  $('#code-label').hidden = true;
+  codeInput.disabled = true;
+  const editing = adminAction === 'participants';
+  const section = editing ? editor : resetSettings;
+  section.hidden = false;
+  section.disabled = false;
+  if (editing) {
+    fillRoster(state.participants, state.avatars);
+    adminSubmit.textContent = 'Сохранить';
+    adminTitle.focus();
   } else {
-    $('#confirm form').reset();
+    adminTitle.textContent = 'Сбросить вечер?';
+    $('#reset-warning').hidden = false;
+    adminSubmit.textContent = 'Сбросить';
+    fillPool(state.distribution);
+    adminTitle.focus();
   }
 }
 
-$('#restart').onclick = () => {
-  showResetSettings(false);
-  resetDialog.showModal();
-  codeInput.focus();
-};
-resetDialog.onclose = () => {
-  if (!resetDialog.open) codeInput.value = '';
+$('#restart').onclick = () => openAdmin('reset');
+adminDialog.onclose = () => {
+  if (adminDialog.open) return;
+  items.replaceChildren();
+  $('#confirm form').reset();
 };
 $('#confirm form').onsubmit = async event => {
   event.preventDefault();
+  if (adminSubmit.disabled) return;
   const code = codeInput.value;
-  if (resetSettings.hidden) {
-    const result = await submitDialog(resetDialog, 'verify', {code});
-    if (result?.verified) showResetSettings(true);
-    else if (resetDialog.open) {
+  if (editor.hidden && resetSettings.hidden) {
+    const result = await submitDialog(adminDialog, 'verify', {code});
+    if (result?.verified) showAdminSettings();
+    else if (adminDialog.open) {
       codeInput.focus();
       codeInput.select();
     }
     return;
   }
+  if (adminAction === 'participants') {
+    return save(adminDialog, 'participants', {code, ...readRoster()});
+  }
   const distribution = updatePool();
-  if (distribution) save(resetDialog, 'reset', {code, distribution});
+  if (distribution) save(adminDialog, 'reset', useDefaultPool ? {code} : {code, distribution});
 };
 for (const button of document.querySelectorAll('.close')) {
   button.onclick = () => button.closest('dialog').close();

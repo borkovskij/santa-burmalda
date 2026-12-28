@@ -18,7 +18,7 @@ body {
   font: 700 16px/1.45 Nunito, sans-serif;
   --display: 'Rubik One', Nunito, sans-serif;
 }
-button, textarea, input { font: inherit; color: inherit; }
+button, input { font: inherit; color: inherit; }
 button {
   cursor: pointer;
   display: inline-flex;
@@ -194,6 +194,7 @@ main[data-tier="jackpot"] #result-title { transform: scale(1.13); text-shadow: 0
   line-height: 1.28;
 }
 .turn img { width: 44px; height: 44px; }
+.turn img[src^="avatars.svg"] { border-radius: 50%; background: #fffaf1; }
 .turn strong { display: block; color: white; font-size: 20px; font-weight: 1000; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 #choice {
   padding: 10px 19px;
@@ -585,7 +586,7 @@ h2 { font: 400 26px/1.12 var(--display); margin: 0 36px 16px 0; letter-spacing: 
 }
 .close:hover { filter: brightness(.93); }
 label, .summary, dialog p { color: #514466; }
-textarea, #confirm input {
+#confirm input {
   color: var(--ink);
   width: 100%;
   padding: 10px 14px;
@@ -593,7 +594,65 @@ textarea, #confirm input {
   border-radius: 12px;
   outline-color: #8550d1;
 }
-#items { resize: vertical; max-height: 42svh; line-height: 1.6; }
+#confirm:has(#editor:not([hidden])) { width: min(680px, calc(100vw - 28px)); }
+#editor { padding: 0; margin: 0; border: 0; min-width: 0; }
+#editor p { margin: 0 0 14px; font-size: 15px; }
+#items {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 18px;
+  max-height: 46svh;
+  overflow: auto;
+  padding: 5px 5px 9px;
+  overscroll-behavior: contain;
+}
+.player-row { display: flex; align-items: center; gap: 10px; }
+#items input { min-width: 0; padding: 9px 10px; font-weight: 900; }
+.portrait { position: relative; flex: none; }
+.photo {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+.photo img { width: 100%; height: 100%; }
+.portrait:has(.remove-photo[hidden]) .photo::after {
+  content: '+';
+  position: absolute;
+  bottom: -3px;
+  right: -4px;
+  border: 2px solid;
+  border-radius: 50%;
+  background: var(--lime);
+  font: 900 16px/16px Nunito, sans-serif;
+  width: 16px;
+}
+img[src^="data:image/jpeg;"] { border-radius: 50%; object-fit: cover; }
+.photo img[src^="data:"] { border: 2px solid; }
+.remove-photo {
+  position: absolute;
+  bottom: -3px;
+  right: -5px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid;
+  background: #ffcfd4;
+}
+.remove-player { flex: none; width: 32px; height: 36px; border-radius: 10px; background: #eee5ff; }
+.remove-player:hover { background: #ffcfd4; }
+.remove-player svg, .remove-photo svg { width: 17px; }
+#editor .summary { margin: 0 0 6px; }
+#clear { flex: none; }
+#add-player { width: 100%; padding: 9px; margin: 6px 0 16px; border: 2px dashed #8550d1; border-radius: 12px; color: #5826a4; }
+#add-player:hover { background: #eee5ff; }
+@media (max-width: 590px) {
+  #items { grid-template-columns: minmax(0, 1fr); max-height: 40svh; }
+  #editor .summary { gap: 5px; font-size: 13px; }
+  #confirm .actions { gap: 8px; }
+  #confirm .actions button { padding: 10px 4px; font-size: 16px; }
+}
 #chances { display: grid; grid-template-columns: 1fr auto; gap: 5px; background: #eee5ff; border-radius: 14px; padding: 14px 18px; }
 #chances dd { margin: 0; font-weight: 900; text-align: right; }
 .lines { width: 100%; }
@@ -744,6 +803,8 @@ li time { color: #6735b6; margin-left: 10px; font-size: 14px; }
   #confirm { padding: 16px; }
   #confirm h2 { margin: 0 0 8px; font-size: 20px; }
   #confirm p { margin: 8px 0; font-size: 14px; }
+  #items { max-height: 28svh; }
+  #add-player { padding: 5px; margin: 2px 0 10px; }
   .prize-pool { padding: 10px; margin-bottom: 8px; }
   .prize-counts { margin: 6px 0; }
   #code { margin: 4px 0 10px; }
@@ -753,8 +814,11 @@ li time { color: #6735b6; margin-left: 10px; font-size: 14px; }
   .turn { margin-bottom: 8px; }
   .hint { margin-top: 9px; }
 }
-@media (max-width: 375px) {
+@media (max-width: 420px) {
   nav button:not(#sound,#restart) svg { display: none; }
+  nav button { gap: 3px; padding: 0 3px; }
+}
+@media (max-width: 375px) {
   .turn { grid-template-columns: minmax(0, 1fr) auto; }
   .turn img { display: none; }
   #details { font-size: 11px; }

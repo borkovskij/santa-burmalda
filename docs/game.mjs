@@ -1,7 +1,9 @@
 export const symbols = ['gift', 'bell', 'tree', 'santa', 'snowflake', 'candy', 'star'];
 const defaults = ['Аня', 'Миша', 'Саша', 'Даша', 'Никита', 'Оля', 'Илья', 'Катя', 'Дима', 'Настя', 'Женя', 'Лёша'];
 export const defaultDistribution = Object.freeze([23, 9, 3, 1]);
-export const totalSpins = defaultDistribution.reduce((sum, count) => sum + count, 0);
+export const spinsPerPlayer = 3;
+export const maxAvatarLength = 12_000;
+const jpegPrefix = 'data:image/jpeg;base64,';
 const tiers = ['loss', 'small', 'medium', 'jackpot'];
 const matches = [0, 3, 4, 5];
 const lines = [[0, 0, 0, 0, 0], [1, 1, 1, 1, 1], [2, 2, 2, 2, 2], [0, 1, 2, 1, 0], [2, 1, 0, 1, 2]];
@@ -9,15 +11,37 @@ const cooldown = 90 * 60 * 1000;
 const winLimit = 5;
 
 function randomIndex(size) {
-  const byte = new Uint8Array(1);
-  do crypto.getRandomValues(byte); while (byte[0] >= 256 - 256 % size);
-  return byte[0] % size;
+  const value = new Uint32Array(1);
+  const range = 2 ** 32;
+  do crypto.getRandomValues(value); while (value[0] >= range - range % size);
+  return value[0] % size;
 }
 
-function validDistribution(counts) {
+function validDistribution(counts, total) {
   return Array.isArray(counts) && counts.length === tiers.length
-    && tiers.every((_, i) => Number.isInteger(counts[i]) && counts[i] >= 0)
-    && counts.reduce((sum, count) => sum + count, 0) === totalSpins;
+    && tiers.every((_, i) => Number.isSafeInteger(counts[i]) && counts[i] >= 0)
+    && counts.reduce((sum, count) => sum + count, 0) === total;
+}
+
+export function distributionFor(playerCount, weights = defaultDistribution) {
+  const total = playerCount * spinsPerPlayer;
+  const sum = weights.reduce((a, b) => a + b, 0);
+  const scaled = weights.map(weight => weight * total);
+  const counts = scaled.map(value => Math.floor(value / sum));
+  // Assign leftover draws by largest remainder, favoring higher prizes on ties.
+  const order = scaled.map((_, i) => i).sort((a, b) => (scaled[b] % sum) - (scaled[a] % sum) || b - a);
+  const extra = total - counts.reduce((a, b) => a + b, 0);
+  for (const index of order.slice(0, extra)) counts[index]++;
+  return counts;
+}
+
+function rebuildPool(game, weights) {
+  const counts = distributionFor(game.participants.length, weights);
+  // Keep the unrounded proportions across successive roster changes.
+  if (counts.every((count, i) => count === weights[i])) delete game.prizeWeights;
+  else game.prizeWeights = weights;
+  game.distribution = counts;
+  game.pool = newPool(counts);
 }
 
 function newPool(distribution) {
@@ -60,12 +84,16 @@ function makeBoard(amount) {
   return {columns, hits};
 }
 
+export function normalizeName(value) {
+  return value.trim().replace(/\s+/gu, ' ').normalize();
+}
+
 function validateNames(items) {
-  if (!Array.isArray(items) || items.length !== defaults.length) throw new Error('invalid_list');
+  if (!Array.isArray(items) || !items.length) throw new Error('invalid_list');
   const seen = new Set();
   return items.map(value => {
     if (typeof value !== 'string') throw new Error('invalid_item');
-    const name = value.trim().replace(/\s+/gu, ' ').normalize();
+    const name = normalizeName(value);
     if (!name || [...name].length > 64 || /[\p{Cc}\p{Cs}]/u.test(name)) throw new Error('invalid_item');
     const key = name.toUpperCase();
     if (seen.has(key)) throw new Error('duplicate');
@@ -74,10 +102,29 @@ function validateNames(items) {
   });
 }
 
+function validateAvatars(avatars, count) {
+  if (!Array.isArray(avatars) || avatars.length !== count) throw new Error('invalid_avatar');
+  for (const value of avatars) {
+    if (value === null) continue;
+    if (typeof value !== 'string' || value.length > maxAvatarLength || !value.startsWith(jpegPrefix)) {
+      throw new Error('invalid_avatar');
+    }
+    let bytes;
+    try {
+      bytes = atob(value.slice(jpegPrefix.length));
+    } catch {
+      throw new Error('invalid_avatar');
+    }
+    if (!bytes.startsWith('\xff\xd8\xff') || !bytes.endsWith('\xff\xd9')) throw new Error('invalid_avatar');
+  }
+  return avatars;
+}
+
 function playerStats({participants, history}) {
-  const players = participants.map(name => ({name, remaining: 3, balance: 0, nextAt: null}));
+  const players = participants.map(name => ({name, remaining: spinsPerPlayer, balance: 0, nextAt: null}));
+  const byName = new Map(players.map(player => [player.name, player]));
   for (const entry of history) {
-    const player = players.find(item => item.name === entry.participant);
+    const player = byName.get(entry.participant);
     player.remaining--;
     player.balance += entry.payout;
     player.nextAt = player.remaining ? entry.time + cooldown : null;
@@ -89,12 +136,23 @@ function restore(raw) {
   try {
     const game = JSON.parse(raw);
     validateNames(game.participants);
+    const names = new Set(game.participants);
+    const total = names.size * spinsPerPlayer;
+    if ('avatars' in game) validateAvatars(game.avatars, names.size);
     if (!('distribution' in game)) game.distribution = defaultDistribution;
+    if ('prizeWeights' in game) {
+      const sum = game.prizeWeights.reduce((a, b) => a + b, 0);
+      if (!validDistribution(game.prizeWeights, sum) || sum <= 0 || !Number.isSafeInteger(sum * total)) {
+        throw new Error('corrupt');
+      }
+      const expected = distributionFor(names.size, game.prizeWeights);
+      if (expected.some((value, i) => game.distribution[i] !== value)) throw new Error('corrupt');
+    }
     const amounts = [...game.pool, ...game.history.map(entry => entry.amount)];
     const valid = Number.isSafeInteger(game.version) && game.version >= 0 && Array.isArray(game.pool)
-      && validDistribution(game.distribution) && amounts.length === totalSpins
+      && validDistribution(game.distribution, total) && amounts.length === total
       && game.distribution.every((n, i) => amounts.filter(value => value === i).length === n)
-      && game.history.every(entry => game.participants.includes(entry.participant) && entry.tier === tiers[entry.amount]
+      && game.history.every(entry => names.has(entry.participant) && entry.tier === tiers[entry.amount]
         && Number.isInteger(entry.payout) && entry.payout >= 0 && entry.payout <= entry.amount
         && Number.isFinite(new Date(entry.time).getTime()));
     if (!valid) throw new Error('corrupt');
@@ -117,6 +175,10 @@ function update(game, action, data, now) {
   if (action === 'participants') {
     if (game.history.length) throw new Error('roster_locked');
     game.participants = validateNames(data.items);
+    const count = game.participants.length;
+    if ('avatars' in data) game.avatars = validateAvatars(data.avatars, count);
+    else delete game.avatars;
+    if (game.pool.length !== count * spinsPerPlayer) rebuildPool(game, game.prizeWeights ?? game.distribution);
   } else if (action === 'spin') {
     if (!game.pool.length) throw new Error('empty');
     const player = playerStats(game).find(item => item.name === data.participant);
@@ -127,10 +189,13 @@ function update(game, action, data, now) {
     game.history.push({participant: player.name, amount, payout, tier: tiers[amount], time: now});
     game.board = makeBoard(amount);
   } else if (action === 'reset') {
-    const {distribution = defaultDistribution} = data;
-    if (!validDistribution(distribution)) throw new Error('invalid_distribution');
-    game.distribution = distribution;
-    game.pool = newPool(distribution);
+    const {distribution} = data;
+    if (distribution !== undefined && !validDistribution(distribution, game.participants.length * spinsPerPlayer)) {
+      throw new Error('invalid_distribution');
+    }
+    const unchanged = distribution?.every((count, i) => count === game.distribution[i]);
+    const weights = unchanged ? game.prizeWeights ?? game.distribution : distribution;
+    rebuildPool(game, weights ?? defaultDistribution);
     game.history = [];
     delete game.board;
   } else {
@@ -140,7 +205,7 @@ function update(game, action, data, now) {
 }
 
 export function play(storage, key, action, data, version, now = Date.now()) {
-  if (action === 'verify' || action === 'reset') {
+  if (action === 'verify' || action === 'reset' || action === 'participants') {
     if (data?.code !== '1234') throw new Error('forbidden');
     if (action === 'verify') return {verified: true};
   }
