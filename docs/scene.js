@@ -1,7 +1,101 @@
 const canvas = document.querySelector('#landscape');
 const ctx = canvas.getContext('2d');
 const ink = '#19132d';
+const snowbanks = [[.82, '#9e87ed'], [.88, '#c6baff'], [.93, '#eeeaff']]
+  .map(([edge, color]) => ({ start: edge, bend: 1.9 - edge, end: edge - .025, color }));
+const foreground = snowbanks[snowbanks.length - 1];
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const guestObstacles = document.querySelectorAll('main .machine, main .mascot, main .lever, main .hint');
 let seed;
+
+const guestLayer = document.createElement('div');
+guestLayer.setAttribute('aria-hidden', 'true');
+Object.assign(guestLayer.style, {
+  position: 'absolute', overflow: 'hidden', pointerEvents: 'none',
+});
+canvas.after(guestLayer);
+
+const guests = [
+  { image: 'peek-raccoon.svg', side: 'left', delay: 700 },
+  { image: 'peek-axolotl.svg', side: 'right', delay: 4700 },
+].map(({ image, side, delay }) => {
+  const opening = document.createElement('div');
+  opening.hidden = true;
+  opening.style.position = 'absolute';
+  const sticker = document.createElement('img');
+  sticker.src = new URL(image, import.meta.url).href;
+  sticker.alt = '';
+  sticker.width = 128;
+  sticker.height = 116;
+  Object.assign(sticker.style, { display: 'block', width: '100%', height: 'auto' });
+  opening.append(sticker);
+  guestLayer.append(opening);
+  return { side, delay, opening, sticker, animation: null };
+});
+
+function syncGuestMotion() {
+  const hidden = 'translateY(100%)';
+  const raised = 'translateY(0)';
+  for (const guest of guests) {
+    guest.animation?.cancel();
+    guest.animation = null;
+    if (reducedMotion.matches || !guest.sticker.animate) continue;
+    guest.animation = guest.sticker.animate([
+      { transform: hidden, offset: 0, easing: 'cubic-bezier(.16,.78,.28,1)' },
+      { transform: raised, offset: .039 },
+      { transform: raised, offset: .11, easing: 'ease-in-out' },
+      { transform: 'translateY(9%)', offset: .125, easing: 'ease-out' },
+      { transform: raised, offset: .143 },
+      { transform: raised, offset: .205, easing: 'cubic-bezier(.5,0,.9,.45)' },
+      { transform: hidden, offset: .239 },
+      { transform: hidden, offset: 1 },
+    ], { duration: 12800, delay: guest.delay, iterations: Infinity, fill: 'both' });
+  }
+}
+
+function positionGuests(w, h) {
+  guestLayer.hidden = !w || !h;
+  if (guestLayer.hidden) return;
+  const origin = canvas.getBoundingClientRect();
+  const left = canvas.offsetLeft;
+  const top = canvas.offsetTop;
+  const obstacles = [...guestObstacles].map(element => element.getBoundingClientRect())
+    .filter(rect => rect.width && rect.height);
+  Object.assign(guestLayer.style, {
+    left: `${left}px`, top: `${top}px`, width: `${w}px`, height: `${h}px`,
+  });
+
+  function snowY(x) {
+    const t = x / w, u = 1 - t;
+    return h * (foreground.start * u * u + 2 * foreground.bend * u * t + foreground.end * t * t);
+  }
+
+  const inset = Math.round(Math.max(4, Math.min(24, w * .016)));
+  const preferred = Math.round(Math.max(52, Math.min(122, w * .085)));
+  const gap = 4;
+  for (const { side, opening } of guests) {
+    let fits = false;
+    for (let size = preferred; size >= 36; size -= 4) {
+      const x = side === 'left' ? inset : w - inset - size;
+      const start = snowY(x), middle = snowY(x + size / 2), end = snowY(x + size);
+      // Recover the control point so the clip follows the painted bank exactly.
+      const bend = 2 * middle - (start + end) / 2;
+      const bottom = Math.max(start, bend, end);
+      const y = Math.floor(bottom - size * .82);
+      if (obstacles.some(rect =>
+        origin.left + x + size + gap > rect.left && origin.left + x - gap < rect.right
+        && origin.top + y - gap < rect.bottom && origin.top + bottom + gap > rect.top
+      )) continue;
+      Object.assign(opening.style, {
+        left: `${x}px`, top: `${y}px`, width: `${size}px`, height: `${Math.ceil(bottom - y)}px`,
+        clipPath: `path("M0 0H${size}V${end - y}Q${size / 2} ${bend - y} 0 ${start - y}Z")`,
+      });
+      fits = true;
+      break;
+    }
+    opening.hidden = !fits;
+  }
+}
 
 function random() {
   seed = (1664525 * seed + 1013904223) >>> 0;
@@ -118,9 +212,12 @@ function paint() {
       pine(x, h, step * (1.3 + random() + slope ** 3 * 2.5 - layer * .9), color);
     }
   }
-  for (const [y, color] of [[.82, '#9e87ed'], [.88, '#c6baff'], [.93, '#eeeaff']]) {
-    path(`M0 ${h*y}Q${w*.5} ${h*(1.9-y)} ${w} ${h*(y-.025)}V${h}H0Z`, color);
+  for (const { start, bend, end, color } of snowbanks) {
+    path(`M0 ${h * start}Q${w * .5} ${h * bend} ${w} ${h * end}V${h}H0Z`, color);
   }
+  positionGuests(w, h);
 }
 
+reducedMotion.addEventListener('change', syncGuestMotion);
+syncGuestMotion();
 new ResizeObserver(paint).observe(canvas);

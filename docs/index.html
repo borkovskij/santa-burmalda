@@ -37,12 +37,32 @@
     </nav>
   </header>
   <main>
-    <h1><svg aria-hidden="true"><use href="#sparkles"/></svg><span>Крути, <em>не мёрзни!</em></span><svg aria-hidden="true"><use href="#sparkles"/></svg></h1>
+    <canvas id="particles" aria-hidden="true" hidden></canvas>
+    <h1>
+      <svg aria-hidden="true"><use href="#sparkles"/></svg>
+      <span id="slogan">Крути, <em>не мёрзни!</em></span>
+      <span id="result-title" hidden></span>
+      <svg aria-hidden="true"><use href="#sparkles"/></svg>
+    </h1>
     <button class="turn" id="choose" aria-haspopup="dialog" disabled>
       <img src="santa.svg" alt="">
       <span class="turn-info"><strong id="current">Кто играет?</strong><span id="details"></span></span>
       <span id="choice">Выбрать игрока</span>
     </button>
+    <section class="turn" id="score" role="status" aria-atomic="true" aria-labelledby="result-title" hidden>
+      <img alt="">
+      <div>
+        <strong id="scorer"></strong>
+        <div id="balance">
+          <span><i class="coin" aria-hidden="true"></i> Коины <b id="score-coins"></b></span>
+          <span>Попытки <b id="score-spins"></b></span>
+        </div>
+      </div>
+      <div class="payout">
+        <b id="award"></b>
+        <span id="limit" hidden></span>
+      </div>
+    </section>
     <div class="machine">
       <div class="mascot cat" aria-hidden="true">
         <span>Санта,<br>я не шалил!</span>
@@ -54,8 +74,12 @@
       </div>
       <button class="lever" aria-label="Потянуть рычаг" disabled><span></span></button>
       <div class="body" aria-hidden="true"></div>
+      <svg class="bulbs" viewBox="0 0 800 618" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M33 410V115 M106 71H695 M767 116V411"/>
+      </svg>
       <div class="reels" aria-hidden="true">
         <div></div><div></div><div></div><div></div><div></div>
+        <svg class="payline" viewBox="0 0 500 300" preserveAspectRatio="none"><polyline pathLength="1"/></svg>
       </div>
       <button id="spin" disabled>Крутить</button>
     </div>
@@ -68,6 +92,10 @@
       </button>
     </div>
   </main>
+  <aside class="news" aria-label="Новости вечера">
+    <strong>Мороз FM</strong>
+    <div class="broadcast"><div id="headlines"></div></div>
+  </aside>
   <img id="dancer" src="scuba.webp" alt="">
   <dialog id="guide" aria-labelledby="guide-title">
     <button class="close" aria-label="Закрыть"><svg><use href="#close"/></svg></button>
@@ -134,17 +162,6 @@
       <p class="error" role="alert"></p>
       <div class="actions"><button type="button" class="close secondary">Отмена</button><button class="primary">Сбросить</button></div>
     </form>
-  </dialog>
-  <dialog id="winner" aria-labelledby="winner-title">
-    <canvas aria-hidden="true"></canvas>
-    <button class="close" aria-label="Закрыть"><svg><use href="#close"/></svg></button>
-    <img alt="" src="cat.svg">
-    <p class="reaction"></p>
-    <p class="outcome"></p>
-    <h2 id="winner-title"></h2>
-    <p class="award"></p>
-    <div id="payment"></div>
-    <button class="primary close">Продолжить</button>
   </dialog>
   <div id="notice" role="alert" hidden></div>
 </body>

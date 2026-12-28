@@ -1,10 +1,16 @@
 import {play, symbols} from './game.mjs';
+import {celebrate, scatterCoins} from './effects.js';
 
 const $ = selector => document.querySelector(selector);
 const api = $('meta[name="game-api"]')?.content;
 const storageKey = `santa-burmalda:v1:${new URL('.', import.meta.url).pathname}`;
 const spinButton = $('#spin');
 const lever = $('.lever');
+const machine = $('.machine');
+const main = $('main');
+const score = $('#score');
+const cat = $('.cat img');
+const goose = $('.goose img');
 const reels = [...document.querySelectorAll('.reels div')];
 const dancer = $('#dancer');
 const edges = ['left', 'right', 'top', 'bottom'];
@@ -16,10 +22,10 @@ const choose = $('#choose');
 const avatars = [...symbols, 'snowman', 'bauble', 'mitten', 'hat', 'stocking'];
 const labels = {small: 'Три в ряд', medium: 'Четыре в ряд', jackpot: 'Джекпот', loss: 'Без выигрыша'};
 const reactions = {
-  loss: {image: 'cat', lines: ['Это всё из-за ёлки?', 'Дед, мы так не договаривались', 'Подарок в пути. Пешком.']},
-  small: {image: 'goose', lines: ['На мандарин хватит', 'Гусь одобряет', 'Мелочь, а на душе плюс']},
-  medium: {image: 'star', lines: ['Дед Мороз на связи', 'Удвоили вайб']},
-  jackpot: {image: 'santa', lines: ['Главный спонсор ёлки!', 'Санта в шоке!']},
+  loss: ['Это из-за\nёлки?', 'Зато есть\nмандарины!'],
+  small: ['На мандарин\nхватит!', 'Гусь\nодобряет!'],
+  medium: ['Четыре\nподряд!', 'Удвоили\nвайб!'],
+  jackpot: ['Санта\nв шоке!', 'Аж очки\nслетели!'],
 };
 const initialBoard = {
   columns: [
@@ -99,7 +105,7 @@ function avatar(player) {
 
 function updateTimers() {
   if (!state?.remaining || busy || state.players.length !== 12) return;
-  if (!selectedPlayer) {
+  if (!selectedPlayer && score.hidden) {
     $('#details').textContent = `Могут играть: ${state.players.filter(canPlay).length} из 12`;
   }
   if (!picker.open) return;
@@ -121,6 +127,7 @@ function showPlayers() {
     card.querySelector('.balance').textContent = player.balance;
     card.setAttribute('aria-pressed', String(player === selectedPlayer));
     card.onclick = () => {
+      resetEffects();
       selectedPlayer = player;
       picker.close();
       render();
@@ -132,21 +139,47 @@ function showPlayers() {
   updateTimers();
 }
 
+function showResult(entry) {
+  const player = state.players.find(person => person.name === entry.participant);
+  main.dataset.tier = entry.tier;
+  $('#result-title').textContent = labels[entry.tier] + (entry.amount ? '!' : '');
+  $('#score img').src = `${avatar(player)}.svg`;
+  $('#scorer').textContent = player.name;
+  $('#score-coins').textContent = `${player.balance}/5`;
+  $('#score-spins').textContent = `${player.remaining}/3`;
+  $('#award').textContent = `${entry.payout ? '+' : ''}${coins(entry.payout)}`;
+  $('#limit').hidden = entry.payout === entry.amount;
+  $('#limit').textContent = `Выпало ${entry.amount} · лимит 5`;
+}
+
 function render() {
   for (const id of ['participants', 'pool', 'history', 'rules', 'restart']) {
     $('#' + id).disabled = busy || !state;
   }
   choose.disabled = busy;
-  spinButton.disabled = lever.disabled = busy || !state?.remaining || !canPlay(selectedPlayer);
-  $('.machine').classList.toggle('busy', busy);
+  lever.disabled = busy || !state?.remaining || !canPlay(selectedPlayer);
+  machine.classList.toggle('busy', busy);
   if (busy) {
+    spinButton.disabled = true;
     spinButton.textContent = 'Крутим…';
     return;
   }
   showBoard(state?.board ?? initialBoard);
   const player = selectedPlayer;
-  spinButton.classList.toggle('small', !player);
-  spinButton.textContent = player ? 'Крутить' : state?.remaining === 0 ? 'Вечер окончен' : 'Ждём игрока';
+  const result = !player && state?.history.at(-1);
+  choose.hidden = $('#slogan').hidden = Boolean(result);
+  score.hidden = $('#result-title').hidden = !result;
+  spinButton.disabled = !result && lever.disabled;
+  spinButton.classList.toggle('small', !player && !result);
+  spinButton.classList.toggle('next', Boolean(result));
+  if (result) {
+    spinButton.textContent = state.remaining ? 'Следующий игрок' : 'Итоги вечера';
+    spinButton.setAttribute('aria-haspopup', 'dialog');
+  } else {
+    delete main.dataset.tier;
+    spinButton.removeAttribute('aria-haspopup');
+    spinButton.textContent = player ? 'Крутить' : 'Ждём игрока';
+  }
   $('#choose img').src = player ? `${avatar(player)}.svg` : 'santa.svg';
   $('#current').textContent = player?.name ?? 'Кто играет?';
   $('#details').textContent = '';
@@ -158,12 +191,12 @@ function render() {
   }
   $('#participants b').textContent = state.players.length;
   $('#pool b').textContent = state.remaining;
-  if (state.players.length !== 12) {
+  updateNews(state.history);
+  if (result) {
+    showResult(result);
+  } else if (state.players.length !== 12) {
     $('#current').textContent = 'Нужно 12 игроков';
     $('#choice').textContent = 'Ввести имена';
-  } else if (!state.remaining) {
-    $('#current').textContent = 'Вечер окончен';
-    $('#choice').textContent = 'Итоги вечера';
   } else if (player) {
     $('#details').textContent = `Попытки: ${player.remaining}/3 · Коины: ${player.balance}/5`;
   }
@@ -171,6 +204,57 @@ function render() {
 }
 
 setInterval(updateTimers, 1000);
+
+const dialogues = [
+  ['Санта,\nя не шалил!', 'А ёлку\nкто снёс?'],
+  ['Где мой\nподарок?', 'Под ёлкой.\nБыл.'],
+  ['Загадай\nжелание!', 'Ещё тазик\nоливье!'],
+  ['Снег\nзаказывал?', 'Я просил\nконфетти!'],
+  ['Я весь год\nбыл лапой!', 'А кто съел\nикру?'],
+];
+let exchange = 0;
+function chat([question, answer]) {
+  $('.cat span').textContent = question;
+  $('.goose span').textContent = answer;
+}
+setInterval(() => {
+  if (busy || machine.dataset.result || document.hidden || reducedMotion.matches || $('dialog[open]')) return;
+  exchange = (exchange + 1) % dialogues.length;
+  chat(dialogues[exchange]);
+}, 8500);
+
+const bulletins = {
+  loss: 'Ноль коинов. Зато мандарины пока бесплатные.',
+  small: 'Три в ряд! В копилке зазвенело.',
+  medium: 'Четыре в ряд! Гусь требует мастер-класс.',
+  jackpot: 'Джекпот! В бюджете Деда Мороза объявлен режим экономии.',
+};
+let lastBroadcast;
+function updateNews(history) {
+  if (lastBroadcast === history) return;
+  lastBroadcast = history;
+  const headlines = history.slice(-4).reverse().map(entry => {
+    const score = entry.amount ? ` (${payoutText(entry)})` : '';
+    return `${entry.participant}${score} — ${bulletins[entry.tier]}`;
+  });
+  const fillers = [
+    'Срочно: кот отрицает причастность к падению ёлки',
+    'Курс мандарина вырос до двух горстей оливье',
+    'В полночь ожидается ливень из конфетти',
+    'Гусь обещал не петь. До первого припева',
+  ];
+  const edition = document.createElement('div');
+  for (const text of [...headlines, ...fillers.slice(0, 4 - headlines.length)]) {
+    const item = document.createElement('span');
+    item.textContent = text;
+    edition.append(item);
+  }
+  const copy = edition.cloneNode(true);
+  copy.setAttribute('aria-hidden', 'true');
+  const track = $('#headlines');
+  track.replaceChildren(edition, copy);
+  track.style.animationDuration = `${edition.offsetWidth / 65}s`;
+}
 
 function notify(text) {
   const notice = $('#notice');
@@ -251,7 +335,7 @@ async function playTrack(name) {
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       tracks.set(name, await audio.decodeAudioData(await response.arrayBuffer()));
     }
-    // The result may have been dismissed while its clip was loading.
+    // The next player may have been selected while the clip was loading.
     if (!sound || activeTrack !== source) return;
     source.buffer = tracks.get(name);
     source.connect(output);
@@ -279,15 +363,35 @@ function makeImage(symbol) {
   return image;
 }
 
+let displayedBoard;
 function showBoard(board) {
-  reels.forEach((reel, col) => reel.replaceChildren(...board.columns[col].map(makeImage)));
-  for (const [col, row] of board.hits) reels[col].children[row].classList.add('hit');
-  $('.reels').classList.toggle('won', board.hits.length > 0);
+  if (board === displayedBoard) return;
+  displayedBoard = board;
+  reels.forEach((reel, col) => {
+    reel.classList.remove('landed');
+    reel.replaceChildren(...board.columns[col].map(makeImage));
+  });
+  const points = board.hits.map(([col, row]) => {
+    reels[col].children[row].classList.add('hit');
+    // Include the 0.85% gutter between reels in the 500-unit viewBox.
+    return `${250 + (col - 2) * 100.85},${50 + row * 100}`;
+  });
+  $('.payline polyline').setAttribute('points', points.join(' '));
+  $('.reels').classList.toggle('won', points.length > 0);
+}
+
+function setMascots(phase) {
+  // Separate image timelines so the jackpot can start after an idle or spinning pose.
+  const pose = phase ? `?pose=${phase}#${phase}` : '';
+  cat.src = 'cat.svg' + (phase === 'spin' || phase === 'loss' ? pose : '');
+  goose.src = 'goose.svg' + (phase === 'spin' || phase === 'jackpot' ? pose : '');
 }
 
 async function animate(board) {
   if (reducedMotion.matches) return;
+  setMascots('spin');
   await playTrack('spin');
+  displayedBoard = null;
   $('.reels').classList.remove('won');
   for (const [index, reel] of reels.entries()) {
     const strip = document.createElement('span');
@@ -306,38 +410,39 @@ async function animate(board) {
     for (const [index, reel] of reels.entries()) {
       if (index > 0) await wait(stopGapMs);
       reel.replaceChildren(...board.columns[index].map(makeImage));
+      reel.classList.add('landed');
     }
+    await wait(340);
   } finally {
     stopTrack();
     delete dancer.dataset.edge;
   }
   showBoard(board);
-  await wait(board.hits.length ? 900 : 450);
 }
 
-function confetti() {
+let effectTimer;
+let cancelParticles;
+
+function resetEffects() {
+  clearTimeout(effectTimer);
+  cancelParticles?.();
+  cancelParticles = null;
+  machine.querySelectorAll('.flying').forEach(coin => coin.remove());
+  delete machine.dataset.result;
+  setMascots();
+  chat(dialogues[exchange]);
+  stopTrack();
+}
+
+function reveal(tier) {
+  setMascots(tier);
+  machine.dataset.result = tier;
+  chat(reactions[tier]);
+  playTrack(tier);
+  effectTimer = setTimeout(resetEffects, 6000);
   if (reducedMotion.matches) return;
-  const canvas = $('#winner canvas');
-  const ctx = canvas.getContext('2d');
-  canvas.width = canvas.clientWidth;
-  canvas.height = canvas.clientHeight;
-  const colors = ['#ffbb15', '#de1230', '#43be9a', '#2775e9'];
-  const pieces = Array.from({length: 75}, (_, i) => ({
-    x: Math.random() * canvas.width, y: -Math.random() * 450, speed: .25 + Math.random() * .22,
-    color: colors[i % colors.length],
-  }));
-  const start = performance.now();
-  function frame(now) {
-    const elapsed = now - start;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    if (!$('#winner').open || elapsed > 4000) return;
-    for (const p of pieces) {
-      ctx.fillStyle = p.color;
-      ctx.fillRect(p.x + Math.sin(elapsed / 220 + p.y) * 24, p.y + elapsed * p.speed, 6, Math.cos(elapsed / 120 + p.x) * 10);
-    }
-    requestAnimationFrame(frame);
-  }
-  requestAnimationFrame(frame);
+  if (tier === 'small') scatterCoins(machine);
+  cancelParticles = celebrate($('#particles'), tier);
 }
 
 async function spin() {
@@ -349,22 +454,9 @@ async function spin() {
     const next = await request('spin', {participant: selectedPlayer.name});
     await animate(next.board);
     state = next;
-    const result = state.history.at(-1);
-    const lost = result.tier === 'loss';
-    $('#winner-title').textContent = result.participant;
-    $('.outcome').textContent = labels[result.tier] + (lost ? '' : '!');
-    $('.award').textContent = lost ? '' : payoutText(result);
-    const player = state.players.find(person => person.name === result.participant);
-    $('#payment').textContent = `Коинов: ${player.balance} из 5 · Попыток осталось: ${player.remaining}`;
-    const {image, lines} = reactions[result.tier];
-    $('#winner img').src = `${image}.svg`;
-    $('.reaction').textContent = lines[Math.floor(Math.random() * lines.length)];
-    $('#winner').dataset.tier = result.tier;
-    $('#winner .primary').textContent = state.remaining ? 'Продолжить' : 'Итоги вечера';
-    $('#winner').showModal();
-    playTrack(result.tier);
-    if (!lost) confetti();
+    reveal(state.history.at(-1).tier);
   } catch (error) {
+    resetEffects();
     await handleError(error);
   } finally {
     selectedPlayer = null;
@@ -373,12 +465,15 @@ async function spin() {
   }
 }
 
-spinButton.addEventListener('click', spin);
+spinButton.addEventListener('click', () => {
+  if (score.hidden) spin();
+  else choosePlayer();
+});
 lever.addEventListener('click', spin);
 document.addEventListener('keydown', event => {
   if (event.code !== 'Space' || $('dialog[open]') || event.target.closest('nav, #rules, #choose') || event.altKey || event.ctrlKey || event.metaKey) return;
   event.preventDefault();
-  if (!event.repeat) spin();
+  if (!event.repeat) spinButton.click();
 });
 
 function coins(amount) {
@@ -422,16 +517,17 @@ function editPlayers() {
   items.focus();
 }
 
-choose.onclick = () => {
+function choosePlayer() {
   if (!state) return refresh();
   if (state.players.length !== 12) return editPlayers();
   if (!state.remaining) return showRanking();
   showPlayers();
-};
+}
 
+choose.onclick = choosePlayer;
 $('#participants').onclick = () => {
   if (!state.history.length) return editPlayers();
-  choose.click();
+  choosePlayer();
 };
 
 items.oninput = updateCount;
@@ -447,6 +543,7 @@ async function save(dialog, action, data) {
   controls.forEach(element => { element.disabled = true; });
   try {
     state = await request(action, data);
+    resetEffects();
     selectedPlayer = null;
     render();
     dialog.close();
@@ -487,10 +584,6 @@ function showRanking() {
 }
 
 $('#ranking').onclick = showRanking;
-$('#winner').onclose = () => {
-  stopTrack();
-  if (!state.remaining) showRanking();
-};
 
 $('#history').onclick = () => {
   const list = $('#results ol');

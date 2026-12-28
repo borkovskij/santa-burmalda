@@ -1,43 +1,162 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 310 350" fill="#fffdf5" stroke="#19132d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
-  <path d="M80 107L83 75L113 41L156 36L173 17L193 25L199 54L222 74L227 107L209 130L190 175L222 200L249 237L271 258L270 292L252 311L216 328L160 334L97 319L53 334L41 305L71 280L32 270L42 245L65 224L98 219L111 198L108 180L62 181L28 154L55 130Z" fill="#fff" stroke="#fff" stroke-width="22"/>
-  <path d="M138 168Q67 173 68 111Q66 50 145 52Q215 53 200 129Q183 170 204 199Q221 222 243 251Q268 291 249 312Q140 362 83 309Q70 262 102 225Q126 195 113 165"/>
-  <path d="M173 132Q163 203 209 248Q244 289 211 320L247 304Q259 274 211 217Q178 182 190 139Z" stroke="none" fill="#d3ddff"/>
-  <path d="M77 130C64 144 32 139 22 150Q13 165 49 167L67 185C78 192 111 172 123 143Q96 156 77 130Z" fill="#ff982b"/>
-  <path d="M38 165Q88 173 119 144Q105 164 93 170Q58 176 38 165Z" fill="#19132d" stroke-width="3"/>
-  <path d="M36 151L51 149" stroke="#ffdf62" stroke-width="5"/>
-  <path d="M73 144L79 143" stroke-width="4"/>
-  <ellipse cx="156" cy="145" rx="13" ry="6" fill="#ff8e97" stroke="none"/>
-  <g transform="rotate(7 131 103)">
-    <path d="M50 93H208V105H188V115H180V126H171V134H135V126H125V116H117V107H103V117H95V127H87V134H65V126H57V115H50V105H43V93Z" fill="#19132d" stroke="none"/>
-    <path d="M58 100H65V107H72V114H65V107H58ZM73 100H80V107H87V114H80V107H73ZM132 100H140V108H148V116H140V108H132ZM150 100H158V108H166V116H158V108H150Z" fill="white" stroke="none"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -9 310 359" fill="#fffdf5" stroke="#19132d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+  <style>
+    .goose-art .carry { transform-origin: 161px 267px; }
+    .goose-art .reach { opacity: 0; transform-origin: 225px 230px; }
+    .goose-art .glasses { transform-origin: 131px 110px; }
+    .goose-art .jackpot { display: none; }
+    .surprise:target ~ .goose-art .calm { display: none; }
+    .surprise:target ~ .goose-art .jackpot { display: inline; }
+    .surprise:target ~ .goose-art .resting-wing { opacity: 0; }
+    .surprise:target ~ .goose-art .reach { opacity: 1; transform: rotate(41deg) scaleY(.67); }
+    .surprise:target ~ .goose-art .glasses { transform: translate(79px, 51px) rotate(-17deg) scale(.68); }
+    @media (prefers-reduced-motion: no-preference) {
+      .goose-art .reach { animation: goose-reach 5.4s linear infinite; }
+      .goose-art .resting-wing { animation: goose-fold 5.4s linear infinite; }
+      .goose-art .glasses { animation: goose-adjust 5.4s ease-in-out infinite; }
+      #spin:target ~ .goose-art .idle-motion,
+      #jackpot:target ~ .goose-art .resting-wing { animation: none; }
+      #spin:target ~ .goose-art .carry { animation: goose-lift 680ms ease-in-out 340ms infinite; }
+      #jackpot:target ~ .goose-art .reach { animation: goose-lower-wing 650ms ease-in-out both; }
+      #jackpot:target ~ .goose-art .glasses { animation: goose-remove-glasses 650ms ease-in-out both; }
+    }
+    @keyframes goose-lift {
+      0%, 50%, 100% { transform: none; }
+      22%, 30% { transform: translate(1px, -18px) rotate(5deg); }
+    }
+    @keyframes goose-reach {
+      0%, 48%, 80%, 100% { opacity: 0; transform: rotate(26deg) scaleY(.44); }
+      50%, 78% { opacity: 1; transform: rotate(26deg) scaleY(.44); }
+      56%, 70% { opacity: 1; transform: none; }
+      61%, 64% { opacity: 1; transform: translate(-3px, -7px); }
+    }
+    @keyframes goose-fold {
+      0%, 48%, 80%, 100% { opacity: 1; }
+      50%, 78% { opacity: 0; }
+    }
+    @keyframes goose-adjust {
+      0%, 56%, 70%, 100% { transform: none; }
+      61%, 64% { transform: translate(-3px, -7px) rotate(-3deg); }
+    }
+    @keyframes goose-lower-wing {
+      0% { transform: rotate(26deg) scaleY(.44); }
+      34% { transform: none; }
+      100% { transform: rotate(41deg) scaleY(.67); }
+    }
+    @keyframes goose-remove-glasses {
+      0%, 34% { transform: none; }
+      100% { transform: translate(79px, 51px) rotate(-17deg) scale(.68); }
+    }
+  </style>
+  <defs>
+    <path id="goose-body" d="M138 168Q67 173 68 111Q66 50 145 52Q215 53 200 129Q183 170 204 199Q221 222 243 251Q268 291 249 312Q140 362 83 309Q70 262 102 225Q126 195 113 165"/>
+    <path id="goose-beak" d="M77 130C64 144 32 139 22 150Q13 165 49 167L67 185C78 192 111 172 123 143Q96 156 77 130Z"/>
+    <path id="goose-cap" d="M95 77Q91 27 154 27Q210 26 215 85Z"/>
+    <path id="goose-pom" d="M143 24Q138 11 151 7Q158 0 168 7Q183 5 186 19Q195 35 178 38Q166 48 158 38Q140 41 143 24Z"/>
+    <rect id="goose-brim" x="81" y="64" width="145" height="39" rx="15"/>
+    <path id="goose-scarf-short" d="M122 219Q97 246 47 233L31 271Q73 291 145 251Z"/>
+    <path id="goose-scarf-long" d="M123 229Q65 278 46 301L78 332L155 248Z"/>
+    <path id="goose-fringe" d="M42 234L32 231M38 246L26 242M34 257L22 253M30 269L18 264M49 307L41 315M58 316L49 324M67 323L60 333M76 332L70 340"/>
+    <path id="goose-scarf-neck" d="M116 185Q153 201 189 181Q204 172 214 190L220 212Q224 230 208 234Q154 253 106 229Q92 222 103 199Q107 182 116 185Z"/>
+    <path id="goose-seven-shape" d="M94 211H213V237L161 326H120L171 242H94Z"/>
+    <path id="goose-wing-left" d="M76 220C86 214 110 214 111 229Q112 239 101 242Q118 246 111 260Q108 266 98 266Q108 276 98 283C74 295 52 264 60 241Q64 226 76 220Z"/>
+    <path id="goose-wing-right" d="M237 233Q224 260 195 254Q177 244 171 258Q167 267 176 273Q157 273 159 288Q159 297 171 299Q166 313 190 316Q246 327 266 286Q277 259 250 242"/>
+    <path id="goose-wing-raised" d="M214 232Q214 196 199 170Q188 152 184 140Q177 136 178 129Q168 127 171 118Q173 111 182 114Q177 106 185 103Q193 100 200 112Q205 108 211 115Q223 131 212 143Q224 161 234 179Q249 209 234 239Q226 252 214 232Z"/>
+    <path id="goose-glasses-shape" d="M50 93H208V105H188V115H180V126H171V134H135V126H125V116H117V107H103V117H95V127H87V134H65V126H57V115H50V105H43V93Z"/>
+  </defs>
+  <g id="spin"/>
+  <g id="jackpot" class="surprise"/>
+  <g class="goose-art">
+    <g fill="#fff" stroke="#fff" stroke-width="23">
+      <use href="#goose-body"/>
+      <use href="#goose-beak"/>
+      <g transform="rotate(10 149 79)">
+        <use href="#goose-cap"/>
+        <use href="#goose-pom"/>
+        <use href="#goose-brim"/>
+      </g>
+      <use href="#goose-scarf-short"/>
+      <use href="#goose-scarf-long"/>
+      <use href="#goose-fringe" stroke-width="17"/>
+      <use href="#goose-scarf-neck"/>
+    </g>
+    <g class="carry" fill="#fff" stroke="#fff" stroke-width="23">
+      <use href="#goose-seven-shape" transform="rotate(-6 158 267) translate(3 5)"/>
+      <use href="#goose-wing-left"/>
+      <use class="idle-motion resting-wing" href="#goose-wing-right"/>
+    </g>
+    <g class="idle-motion glasses" fill="#fff" stroke="#fff" stroke-width="17">
+      <use href="#goose-glasses-shape" transform="rotate(7 131 103)"/>
+    </g>
+    <g class="idle-motion reach" fill="#fff" stroke="#fff" stroke-width="23">
+      <use href="#goose-wing-raised"/>
+    </g>
+    <g>
+      <use href="#goose-body"/>
+      <path d="M173 132Q163 203 209 248Q244 289 211 320L247 304Q259 274 211 217Q178 182 190 139Z" stroke="none" fill="#d3ddff"/>
+      <g class="jackpot">
+        <path d="M76 106Q83 98 91 107Q98 114 93 126Q88 138 79 135Q70 132 72 118Q72 111 76 106ZM121 112Q129 99 140 104Q152 108 153 122Q154 136 143 141Q130 145 123 134Q117 125 121 112Z" fill="#fff" stroke-width="4.5"/>
+        <g fill="#19132d" stroke="none">
+          <ellipse cx="80" cy="120" rx="6" ry="10"/>
+          <ellipse cx="131" cy="123" rx="9" ry="12"/>
+          <path d="M121 105Q131 96 142 101" fill="none" stroke="#19132d" stroke-width="4"/>
+          <circle cx="78" cy="115" r="2.6" fill="#fff"/>
+          <circle cx="128" cy="118" r="3.5" fill="#fff"/>
+        </g>
+      </g>
+      <g class="beak">
+        <use href="#goose-beak" fill="#ff982b"/>
+        <path d="M38 165Q88 173 119 144Q105 164 93 170Q58 176 38 165Z" fill="#19132d" stroke-width="3"/>
+        <path d="M36 151L51 149" stroke="#ffdf62" stroke-width="5"/>
+        <path d="M73 144L79 143" stroke-width="4"/>
+        <ellipse cx="156" cy="145" rx="13" ry="6" fill="#ff8e97" stroke="none"/>
+      </g>
+    </g>
+    <g class="scarf" fill="#28df9e">
+      <use href="#goose-scarf-short"/>
+      <use href="#goose-scarf-long"/>
+      <path d="M53 236L39 271M85 241L76 276M68 285L96 306M95 261L117 282" stroke="#115f62" stroke-width="12"/>
+      <use href="#goose-fringe"/>
+      <use href="#goose-scarf-neck"/>
+      <path d="M128 195L117 229M164 198L162 235M194 187L205 230" fill="none" stroke="#14716c" stroke-width="14"/>
+    </g>
+    <g class="carry">
+      <g transform="rotate(-6 158 267)" stroke-width="7">
+        <use href="#goose-seven-shape" x="3" y="5" fill="#ff862e"/>
+        <use href="#goose-seven-shape" fill="#ffdc39"/>
+        <path d="M107 231V222H195M183 243L144 308" fill="none" stroke="#fff7bc" stroke-width="6"/>
+      </g>
+      <use href="#goose-wing-left"/>
+      <path d="M101 242L86 244M98 266L84 264" fill="none" stroke-width="5"/>
+      <g class="idle-motion resting-wing">
+        <use href="#goose-wing-right"/>
+        <path d="M176 273L191 275M171 299L187 298M211 300Q241 301 251 280" fill="none" stroke-width="5"/>
+      </g>
+    </g>
+    <g class="idle-motion glasses">
+      <g transform="rotate(7 131 103)" stroke="none">
+        <use href="#goose-glasses-shape" fill="#19132d"/>
+        <path d="M58 100H65V107H72V114H65V107H58ZM73 100H80V107H87V114H80V107H73ZM132 100H140V108H148V116H140V108H132ZM150 100H158V108H166V116H158V108H150Z" fill="#fff"/>
+      </g>
+    </g>
+    <g class="hat" transform="rotate(10 149 79)">
+      <use href="#goose-cap" fill="#ff3458"/>
+      <path d="M179 35Q199 46 191 76L209 79Q207 48 179 35Z" stroke="none" fill="#c41250"/>
+      <path d="M120 59Q124 44 138 39M156 39Q151 43 152 58" fill="none" stroke="#ff92a7"/>
+      <use href="#goose-pom" fill="#ffdc39"/>
+      <use href="#goose-brim" fill="#ff3458"/>
+      <path d="M97 75V92M111 75V92M125 75V92M139 75V92M153 75V92M166 75V92M181 75V92M195 75V92M209 75V92" stroke="#bb1648" stroke-width="5"/>
+      <rect x="129" y="61" width="38" height="44" rx="6" fill="#ffdc39" stroke-width="4"/>
+      <path d="M150 66L135 85H146L143 99L160 78H150Z" fill="#19132d" stroke="none"/>
+    </g>
+    <g class="idle-motion reach">
+      <use href="#goose-wing-raised"/>
+      <path d="M182 114L193 123M178 129Q184 132 188 130M200 112L205 122" fill="none" stroke-width="4.5"/>
+      <path d="M205 145Q221 167 230 190Q240 217 229 229" fill="none" stroke="#d3ddff" stroke-width="5"/>
+    </g>
+    <path class="calm" d="M254 208L272 186M266 224L291 217M237 194L239 171" stroke="#ffda37" stroke-width="7"/>
+    <g class="jackpot">
+      <path d="M239 100Q243 113 256 117Q242 121 240 134Q235 120 222 116Q236 112 239 100Z" fill="#ffdc39" stroke-width="4"/>
+      <path d="M267 96L275 88M273 120L286 119" stroke="#ffda37" stroke-width="6"/>
+    </g>
   </g>
-  <g transform="rotate(10 149 79)">
-    <path d="M95 77Q91 27 154 27Q210 26 215 85Z" fill="#ff3458"/>
-    <path d="M179 35Q199 46 191 76L209 79Q207 48 179 35Z" stroke="none" fill="#c41250"/>
-    <path d="M120 59Q124 44 138 39M156 39Q151 43 152 58" fill="none" stroke="#ff92a7"/>
-    <path d="M143 24Q138 11 151 7Q158 0 168 7Q183 5 186 19Q195 35 178 38Q166 48 158 38Q140 41 143 24Z" fill="#ffdc39"/>
-    <rect x="81" y="64" width="145" height="39" rx="15" fill="#ff3458"/>
-    <path d="M97 75V92M111 75V92M125 75V92M139 75V92M153 75V92M166 75V92M181 75V92M195 75V92M209 75V92" stroke="#bb1648" stroke-width="5"/>
-    <rect x="129" y="61" width="38" height="44" rx="6" fill="#ffdc39" stroke-width="4"/>
-    <path d="M150 66L135 85H146L143 99L160 78H150Z" fill="#19132d" stroke="none"/>
-  </g>
-  <path d="M122 219Q97 246 47 233L31 271Q73 291 145 251Z" fill="#28df9e"/>
-  <path d="M123 229Q65 278 46 301L78 332L155 248Z" fill="#28df9e"/>
-  <path d="M53 236L39 271M85 241L76 276M68 285L96 306M95 261L117 282" stroke="#115f62" stroke-width="12"/>
-  <path d="M42 234L32 231M38 246L26 242M34 257L22 253M30 269L18 264M49 307L41 315M58 316L49 324M67 323L60 333M76 332L70 340"/>
-  <path d="M116 185Q153 201 189 181Q204 172 214 190L220 212Q224 230 208 234Q154 253 106 229Q92 222 103 199Q107 182 116 185Z" fill="#28df9e"/>
-  <path d="M128 195L117 229M164 198L162 235M194 187L205 230" fill="none" stroke="#14716c" stroke-width="14"/>
-  <g transform="rotate(-6 158 267)" stroke-width="7">
-    <defs>
-      <path id="seven" d="M94 211H213V237L161 326H120L171 242H94Z"/>
-    </defs>
-    <use href="#seven" x="3" y="6" fill="#ff862e"/>
-    <use href="#seven" fill="#ffdc39"/>
-    <path d="M107 231V222H195M183 243L144 308" fill="none" stroke="#fff7bc" stroke-width="6"/>
-  </g>
-  <path d="M76 220C86 214 110 214 111 229Q112 239 101 242Q118 246 111 260Q108 266 98 266Q108 276 98 283C74 295 52 264 60 241Q64 226 76 220Z"/>
-  <path d="M101 242L86 244M98 266L84 264" fill="none" stroke-width="5"/>
-  <path d="M237 233Q224 260 195 254Q177 244 171 258Q167 267 176 273Q157 273 159 288Q159 297 171 299Q166 313 190 316Q246 327 266 286Q277 259 250 242"/>
-  <path d="M176 273L191 275M171 299L187 298M211 300Q241 301 251 280" fill="none" stroke-width="5"/>
-  <path d="M254 208L272 186M266 224L291 217M237 194L239 171" stroke="#ffda37" stroke-width="7"/>
 </svg>
